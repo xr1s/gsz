@@ -14,7 +14,7 @@ if typing.TYPE_CHECKING:
     from ..excel import Element, Path
     from .item import ItemConfig
 
-_LD_AVATAR_ID: tuple[int, ...] = (1014, 1015)
+_LD_AVATAR_ID: tuple[int, ...] = (1014, 1015, 1508, 1509)
 """联动角色 ID"""
 
 
@@ -202,7 +202,10 @@ class AvatarConfig(View[excel.AvatarConfig]):
 
     @functools.cached_property
     def __item(self) -> ItemConfig:
-        item = self._game.item_config_avatar(self._excel.avatar_id)
+        method = self._game.item_config_avatar
+        if self._excel.avatar_id in _LD_AVATAR_ID:
+            method = self._game.item_config_avatar_ld
+        item = method(self._excel.avatar_id)
         assert item is not None
         return item
 
@@ -247,8 +250,9 @@ class AvatarConfig(View[excel.AvatarConfig]):
         110253: "记忆1",  # 阿赖耶华
         110263: "欢愉1",  # 《绒绒号》典藏版合集
         110273: "巡猎3",  # 天谴血矛
-        110313: "虚无3",  # 法吉娜之心
+        110283: "毁灭3",  # 万色，愚者自将
         110293: "智识3",  # 银河沙盘
+        110313: "虚无3",  # 法吉娜之心
     }
 
     def __path_material_wiki_category_name(self) -> str:

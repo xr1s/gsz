@@ -837,6 +837,10 @@ class GameData:
     def item_config_avatar(self):
         """角色"""
 
+    @excel_output(view.ItemConfig, "ItemConfigAvatarLD")
+    def item_config_avatar_ld(self):
+        """联动角色"""
+
     @excel_output(view.ItemConfig)
     def item_config_avatar_player_icon(self):
         """用户头像（角色自带）"""
