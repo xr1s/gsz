@@ -149,6 +149,7 @@ OVERRIDE_SKILL_PARAM_UNKNOWN_5 = pydantic.Field(validation_alias=pydantic.AliasC
 OVERRIDE_SKILL_PARAM_UNKNOWN_6 = pydantic.Field(validation_alias=pydantic.AliasChoices("PAIMJGMDCJO", "EKCDEGCMDHG"))
 OVERRIDE_SKILL_PARAM_UNKNOWN_7 = pydantic.Field(validation_alias=pydantic.AliasChoices("IDADABMBMMO", "LIKKJIAOACA"))
 OVERRIDE_SKILL_PARAM_UNKNOWN_8 = pydantic.Field(validation_alias=pydantic.AliasChoices("CKGMPABJFGA", "CGHDHAMLJJB"))
+OVERRIDE_SKILL_PARAM_UNKNOWN_9 = pydantic.Field(validation_alias=pydantic.AliasChoices("OHLBMAGECPM"))
 
 
 class OverrideSkillParam(Model):
@@ -161,6 +162,7 @@ class OverrideSkillParam(Model):
     unknown_6: typing.Annotated[Value[float] | None, OVERRIDE_SKILL_PARAM_UNKNOWN_6] = None
     unknown_7: typing.Annotated[Value[float] | None, OVERRIDE_SKILL_PARAM_UNKNOWN_7] = None
     unknown_8: typing.Annotated[Value[float] | None, OVERRIDE_SKILL_PARAM_UNKNOWN_8] = None
+    unknown_9: typing.Annotated[Text, OVERRIDE_SKILL_PARAM_UNKNOWN_9]
     params: typing.Annotated[tuple[Value[float], ...] | None, pydantic.Field(validation_alias=aliases.PARAMS)] = None
     """params 是 4.0 新增替代（聚合）之前 unknown_3 ~ unknown_8 字段的列表"""
 

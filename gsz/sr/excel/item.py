@@ -72,6 +72,11 @@ class SubType(enum.Enum):
     仅出现在 ItemConfigAvatarSkin.json 中
     对应 MainType 为 Usable
     """
+    BlindBoxPet = "BlindBoxPet"
+    """
+    盲盒宠物
+    4.6 新增
+    """
     Book = "Book"
     """
     书籍
