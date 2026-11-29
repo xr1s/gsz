@@ -357,7 +357,7 @@ class Task:
         return isinstance(self._task, model.task.PlayOptionTalk | model.task.PlayRogueOptionTalk)
 
     @staticmethod  # 这个方法应当另外实现一个 class Predicate 挂在下面，但是我懒得写了
-    def __predicate_titles(game: GameData, predicate: model.Predicate) -> tuple[str, str]:  # noqa: PLR0911
+    def __predicate_titles(game: GameData, predicate: model.Predicate) -> tuple[str, str]:
         match predicate:
             case model.predicate.ByAnd() | model.predicate.ByAny():
                 subs = (Task.__predicate_titles(game, pred) for pred in predicate.predicate_list)

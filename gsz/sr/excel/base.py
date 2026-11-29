@@ -23,7 +23,7 @@ class Element(enum.Enum):
     """风"""
 
     @typing_extensions.override
-    def __str__(self) -> str:  # noqa: PLR0911
+    def __str__(self) -> str:
         match self:
             case self.Fire:
                 return "火"
@@ -62,7 +62,7 @@ class Path(enum.Enum):
     """毁灭"""
 
     @typing_extensions.override
-    def __str__(self) -> str:  # noqa: PLR0911
+    def __str__(self) -> str:
         match self:
             case self.Elation:
                 return "欢愉"

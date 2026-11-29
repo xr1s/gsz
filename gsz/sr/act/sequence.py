@@ -37,7 +37,7 @@ class Sequence:
         return ""
 
     @staticmethod
-    def __trigger_custom_string(tasks: list[model.Task]) -> list[str]:  # noqa: PLR0911
+    def __trigger_custom_string(tasks: list[model.Task]) -> list[str]:
         for task in tasks:
             if isinstance(task, model.task.TriggerCustomString | model.task.TriggerCustomStringOnDialogEnd):
                 return [] if isinstance(task.custom_string, model.Custom) else [task.custom_string.value]

@@ -346,7 +346,7 @@ class TitanType(enum.Enum):
     """「诡计之泰坦」翻飞之币，扎格列斯"""
 
     @typing_extensions.override
-    def __str__(self) -> str:  # noqa: PLR0911
+    def __str__(self) -> str:
         match self:
             case self.Aigle:  # 艾格勒
                 return "风堇"

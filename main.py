@@ -49,8 +49,19 @@ class Main:
             self.__game = gsz.sr.GameData(base)
         if self.base.joinpath("FileCfg").exists():
             self.__game = gsz.zzz.GameData(base)
-        self.__formatter = gsz.format.Formatter(game=self.__game, syntax=gsz.format.Syntax.Terminal)
-        self.__mwformatter = gsz.format.Formatter(game=self.__game, syntax=gsz.format.Syntax.MediaWiki)
+        dialect = gsz.format.STAR_RAIL
+        context = None
+        match self.__game:
+            case gsz.gi.GameData():
+                dialect = gsz.format.GENSHIN_IMPACT
+            case gsz.sr.GameData():
+                context = self.__game
+            case gsz.zzz.GameData():
+                dialect = gsz.format.ZENLESS_ZONE_ZERO
+            case None:
+                pass
+        self.__formatter = gsz.format.Formatter(gsz.format.TerminalRenderer(), dialect=dialect, context=context)
+        self.__mwformatter = gsz.format.Formatter(gsz.format.MediaWikiRenderer(), dialect=dialect, context=context)
 
     def avatar(self, name: str | None = None):
         assert isinstance(self.__game, gsz.sr.GameData)
@@ -159,7 +170,7 @@ class Main:
         for challenge in self.__game.rogue_tourn_weekly_challenge():
             print(challenge.wiki(), end="\n\n")
 
-    def book(self, title: str | None = None, world: int | str | None = None, pretty: bool = False, cure: bool = False):  # noqa: PLR0912
+    def book(self, title: str | None = None, world: int | str | None = None, pretty: bool = False, cure: bool = False):
         """书籍"""
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> book` required"
         if cure:
@@ -323,7 +334,7 @@ class Main:
     ]
     SOCIAL_MEDIA_IMAGE_KEYWORDS = ["星旅留影", "帕姆展览馆 | 光锥故事", "帕姆展览馆 | 表情包", "帕姆展览馆"]
 
-    async def social_media(self):  # noqa: PLR0915
+    async def social_media(self):
         TRIM_CATEGORY = re.compile(r"^[^|丨]+[\|丨]\s*")
         DIRECTORY = pathlib.Path("崩坏：星穹铁道媒体")
         await aiofiles.os.makedirs(DIRECTORY, exist_ok=True)
@@ -403,7 +414,7 @@ class Main:
             async with aiofiles.open(file_path, "wb") as file:
                 _ = await file.write(stream.getvalue())
 
-    def inter_knot(self):  # noqa: PLR0912
+    def inter_knot(self):
         """TODO: 结构化、完成 ZZZ BWiki 补充后改为模板"""
         assert isinstance(self.__game, gsz.zzz.GameData), "`--base <ZenlessData> inter-knot` required"
         for post in self.__game.inter_knot_config():

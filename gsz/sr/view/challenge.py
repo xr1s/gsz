@@ -152,7 +152,7 @@ class ChallengeGroupConfig(View[excel.ChallengeGroupConfig]):
         return self._excel.challenge_group_type
 
     @property
-    def issue(self) -> int:  # noqa: PLR0911
+    def issue(self) -> int:
         """第几期，混沌回忆特殊一些"""
         match self._excel.challenge_group_type:
             case challenge.Type.Memory:

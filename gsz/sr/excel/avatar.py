@@ -145,7 +145,7 @@ class CharacterBodySize(enum.Enum):
     """星"""
 
     @typing_extensions.override
-    def __str__(self) -> str:  # noqa: PLR0911
+    def __str__(self) -> str:
         match self:
             case CharacterBodySize.Boy:
                 return "少年"
@@ -489,7 +489,7 @@ class PropertyType(enum.Enum):
     WindAddedRatio = "WindAddedRatio"
 
     @typing_extensions.override
-    def __str__(self) -> str:  # noqa: PLR0911, PLR0912
+    def __str__(self) -> str:
         match self:
             case PropertyType.AttackAddedRatio:
                 return "攻击"

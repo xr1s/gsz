@@ -13,7 +13,7 @@ import jinja2
 import pydantic
 import xxhash
 
-from ..format import Formatter, Syntax
+from ..format import STAR_RAIL, Formatter, MediaWikiRenderer, PlainRenderer
 from . import view
 
 if typing.TYPE_CHECKING:
@@ -497,15 +497,15 @@ class GameData:
 
     @functools.cached_property
     def _plain_formatter(self) -> Formatter:
-        return Formatter(game=self)
+        return Formatter(PlainRenderer(), dialect=STAR_RAIL, context=self)
 
     @functools.cached_property
     def _mw_formatter(self) -> Formatter:
-        return Formatter(syntax=Syntax.MediaWiki, game=self)
+        return Formatter(MediaWikiRenderer(), dialect=STAR_RAIL, context=self)
 
     @functools.cached_property
     def _mw_pretty_formatter(self) -> Formatter:
-        return Formatter(syntax=Syntax.MediaWikiPretty, game=self)
+        return Formatter(MediaWikiRenderer(pretty=True), dialect=STAR_RAIL, context=self)
 
     @functools.cached_property
     def _template_environment(self) -> jinja2.Environment:
@@ -1022,6 +1022,10 @@ class GameData:
     def _extra_effect_config_names(self) -> set[str]:
         return {effect.name for effect in self.extra_effect_config()}
 
+    def extra_effect_names(self) -> collections.abc.Set[str]:
+        """供 `Formatter` 使用的效果说明名称"""
+        return self._extra_effect_config_names
+
     @excel_output(view.LoopCGConfig)
     def loop_cg_config(self):
         """剧情视频"""
@@ -1050,6 +1054,12 @@ class GameData:
         if default_item_index == -1:
             default_item_index = 1
         return default_item_index, [item.text for item in config.item_list]
+
+    def text_join(self, text_join_id: int) -> tuple[int, collections.abc.Sequence[str]] | None:
+        """供 `Formatter` 使用的 `{TEXTJOIN#id}` 默认项下标和所有文本"""
+        if self.text_join_config(text_join_id) is None:
+            return None
+        return self._text_join_config_item(text_join_id)
 
     ######## mission ########
 

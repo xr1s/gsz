@@ -61,7 +61,7 @@ class OptionIconType(enum.Enum):
     SwitchHandIcon = "SwitchHandIcon"
     TriggerProp = "TriggerProp"
 
-    def wiki(self) -> str:  # noqa: PLR0911, PLR0912
+    def wiki(self) -> str:
         match self:
             case OptionIconType.AbyssIcon:
                 return "Abyss <!-- 未上传 -->"

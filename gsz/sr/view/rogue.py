@@ -254,7 +254,7 @@ class RogueEventSpecialOption(View[excel.RogueEventSpecialOption]):
     ExcelOutput: typing.Final = excel.RogueEventSpecialOption
 
     @property
-    def wiki_name(self) -> str:  # noqa: PLR0911, PLR0912
+    def wiki_name(self) -> str:
         match self._excel.special_option_id:
             case 1:  # 出现于寰宇蝗灾
                 return "存护"

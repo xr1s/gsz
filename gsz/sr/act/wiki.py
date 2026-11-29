@@ -277,7 +277,7 @@ class Dialogue(abc.ABC):
         if act_wiki != "":
             _ = wiki.write(textwrap.indent(act_wiki, indent.removeprefix("\n")))
 
-    def __do_task(self, wiki: io.StringIO, indent: str, seq: Sequence, task: Task, confluence: Sequence | None):  # noqa: PLR0912, PLR0915
+    def __do_task(self, wiki: io.StringIO, indent: str, seq: Sequence, task: Task, confluence: Sequence | None):
         _task = task._task  # pyright: ignore[reportPrivateUsage]
         if task.is_skip:
             pass  # 故意用 pass，否则 linter 会提示下面 elif 不需要，但是改掉的话后面就不对称了
@@ -402,7 +402,7 @@ class Dialogue(abc.ABC):
             self._wiki_iter_seq(wiki, indent, next_seq, confluence)
             self._seq_in_search_stack[next_seq.index] = False
 
-    def __wiki_debug(self):  # noqa: PLR0912
+    def __wiki_debug(self):
         for seq in self._sequences:
             self._seq_in_search_stack[seq.index] = True
             if not seq.is_entrypoint and not seq.is_leavepoint and not seq.is_wait_event:

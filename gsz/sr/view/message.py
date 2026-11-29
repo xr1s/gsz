@@ -121,7 +121,7 @@ class EmojiConfig(View[excel.EmojiConfig]):
     def keywords(self) -> str:
         return self._game.text(self._excel.key_words)
 
-    def wiki(self) -> str:  # noqa: PLR0911
+    def wiki(self) -> str:
         # 毫无办法，Wiki 上顺序是乱的，只能硬编码了
         # 除了玩家不可用的隐藏表情包之外，其它表情包均按照游戏内顺序在 match 中排序
         def wiki_id(group: int, order: int) -> str:
@@ -526,7 +526,7 @@ class _Message(MessageItemConfig, _Node):  # pyright: ignore[reportUnsafeMultipl
     def _option_half(self) -> bool:
         return self.__is_option
 
-    def shallow_eq(self, other: _Message) -> bool:  # noqa: PLR0911
+    def shallow_eq(self, other: _Message) -> bool:
         """
         当自身数据一样时，判断为相等
         需要注意的是，对于选项来说，它的「自身」是包含 NextItem 的 OptionText 的，也就是我们要多找一层

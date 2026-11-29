@@ -13,7 +13,7 @@ import jinja2
 import pydantic
 import xxhash
 
-from ..format import Formatter, Syntax
+from ..format import GENSHIN_IMPACT, Formatter, MediaWikiRenderer, PlainRenderer
 from . import view
 
 if typing.TYPE_CHECKING:
@@ -456,15 +456,15 @@ class GameData:
 
     @functools.cached_property
     def _plain_formatter(self) -> Formatter:
-        return Formatter(game=self)
+        return Formatter(PlainRenderer(), dialect=GENSHIN_IMPACT)
 
     @functools.cached_property
     def _mw_formatter(self) -> Formatter:
-        return Formatter(syntax=Syntax.MediaWiki, game=self)
+        return Formatter(MediaWikiRenderer(), dialect=GENSHIN_IMPACT)
 
     @functools.cached_property
     def _mw_pretty_formatter(self) -> Formatter:
-        return Formatter(syntax=Syntax.MediaWikiPretty, game=self)
+        return Formatter(MediaWikiRenderer(pretty=True), dialect=GENSHIN_IMPACT)
 
     @functools.cached_property
     def _template_environment(self) -> jinja2.Environment:

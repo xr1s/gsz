@@ -106,7 +106,7 @@ def assemble_wikitext(
     avatars: collections.abc.Sequence[gsz.sr.view.AvatarConfig] = (),
     monsters: collections.abc.Sequence[gsz.sr.view.MonsterConfig] = (),
 ):
-    formatter = gsz.format.Formatter(game=game, syntax=gsz.format.Syntax.MediaWiki)
+    formatter = gsz.format.Formatter(gsz.format.MediaWikiRenderer(), dialect=gsz.format.STAR_RAIL, context=game)
     wiki = ["成就"]
 
     titles: list[str] = []

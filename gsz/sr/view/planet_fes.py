@@ -247,7 +247,7 @@ class PlanetFesCardTheme(View[excel.PlanetFesCardTheme]):
 class PlanetFesFinishway(View[excel.PlanetFesFinishway]):
     ExcelOutput: typing.Final = excel.PlanetFesFinishway
 
-    def params(self) -> tuple[int | str, ...]:  # noqa: PLR0911
+    def params(self) -> tuple[int | str, ...]:
         match self._excel.finish_type:
             case planet_fes.FinishType.AvatarBuffEffectiveWithIDList:
                 return tuple(avatar.name for avatar in self._game.planet_fes_avatar(self._excel.param_int_list))

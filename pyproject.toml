@@ -29,7 +29,6 @@ reportImportCycles = false
 reportMissingTypeStubs = false
 
 [tool.ruff]
-include = ["\\.pyi?$"]
 line-length = 120
 target-version = 'py310'
 
@@ -69,6 +68,9 @@ ignore = [
     "E501",  # line too long, handled by black
     "B008",  # do not perform function calls in argument defaults
     "C901",  # too complex
+    "PLR0911", # Too many return statements
+    "PLR0912", # Too many branches
+    "PLR0915", # Too many statements
     "W191", # indentation contains tabs
     "PLR0913", # Too many arguments in function definition
     "PLR0917", # Too many positional arguments

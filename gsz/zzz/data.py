@@ -8,7 +8,7 @@ import typing
 
 import pydantic
 
-from ..format import Formatter, Syntax
+from ..format import ZENLESS_ZONE_ZERO, Formatter, MediaWikiRenderer
 from . import filecfg, view
 
 T_co = typing.TypeVar("T_co", covariant=True)
@@ -144,7 +144,7 @@ class GameData:
 
     @functools.cached_property
     def _mw_formatter(self) -> Formatter:
-        return Formatter(syntax=Syntax.MediaWiki, game=self)
+        return Formatter(MediaWikiRenderer(), dialect=ZENLESS_ZONE_ZERO)
 
     ######## message ########
 

@@ -113,7 +113,7 @@ class MonsterConfig(View[excel.MonsterConfig]):
         return None if self.__template is None else MonsterTemplateConfig(self._game, self.__template._excel)
 
     @functools.cached_property
-    def wiki_rank(self) -> str:  # noqa: PLR0911
+    def wiki_rank(self) -> str:
         """无法判断是否为末日幻影首领，需要填写的时候注意"""
         if self.__template is None:
             return ""

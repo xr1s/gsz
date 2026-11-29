@@ -177,7 +177,7 @@ class _Message(MessageConfig):
         texts = (this.text, this.option_long_1 or this.option_1, this.option_long_2 or this.option_2)
         return texts[self.option_index]
 
-    def shallow_eq(self, other: _Message) -> bool:  # noqa: PLR0911
+    def shallow_eq(self, other: _Message) -> bool:
         """判断自身是否相同，比如是否均为选项根，是否文案相同"""
         if self is other:
             return True  # 同对象
@@ -204,7 +204,7 @@ class _Message(MessageConfig):
         return self.text == other.text  # 都是正文，直接比较文案
 
     @typing_extensions.override
-    def __eq__(self, other: object) -> bool:  # noqa: PLR0911
+    def __eq__(self, other: object) -> bool:
         """不仅要求自身相同，也要求后继相同"""
         if self is other:
             return True
@@ -304,7 +304,7 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
                 segments[segment] = [msg]
         return segments
 
-    def __find_confluence(self, message: _Message) -> _Message | None:  # noqa: PLR0911
+    def __find_confluence(self, message: _Message) -> _Message | None:
         """找到公共后继，主要为了找到选项终点合并后续重复项"""
         if message.confluence is not _uninit:
             return message.confluence  # pyright: ignore[reportReturnType]

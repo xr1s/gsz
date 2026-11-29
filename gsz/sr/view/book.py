@@ -57,7 +57,7 @@ class BookSeriesConfig(View[excel.BookSeriesConfig]):
         return self._excel.book_series_num
 
     @functools.cached_property
-    def series_type(self) -> str:  # noqa: PLR0911, PLR0912
+    def series_type(self) -> str:
         item = self._game.item_config_book(self.__books[0].id)
         if item is None:
             item = self._game.item_config(self.__books[0].id)

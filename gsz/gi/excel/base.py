@@ -23,7 +23,7 @@ class Element(enum.Enum):
     """风"""
 
     @typing_extensions.override
-    def __str__(self) -> str:  # noqa: PLR0911
+    def __str__(self) -> str:
         match self:
             case Element.Electric:
                 return "雷"

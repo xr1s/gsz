@@ -174,7 +174,7 @@ class Dialogue(wiki.Dialogue):
             return
         self._write_rogue_options(wiki, indent, typing.cast(list[model.talk.RogueOptionTalk], options), confluence)
 
-    def __wiki_debug(self):  # noqa: PLR0912
+    def __wiki_debug(self):
         for seq in self._sequences:
             self._seq_in_search_stack[seq.index] = True
             if not seq.is_entrypoint and not seq.is_leavepoint and not seq.is_wait_event:

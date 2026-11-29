@@ -92,7 +92,7 @@ class Debuff(enum.Enum):
     """纠缠"""
 
     @typing_extensions.override
-    def __str__(self) -> str:  # noqa: PLR0911
+    def __str__(self) -> str:
         match self:
             case self.Confine:
                 return "禁锢"
