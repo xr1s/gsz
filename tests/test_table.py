@@ -74,6 +74,7 @@ ROWS: dict[str, list[object]] = {
 }
 
 
+@typing.final
 class FakeGameData:
     def __init__(self) -> None:
         self.loaded: list[str] = []
@@ -94,7 +95,7 @@ class FakeGameData:
     skill_config = Table(SkillView)
     missing = Table(AchievementView)
     broken = Table(AchievementView, "Broken")
-
+    achievement_by_ids = Index(achievement_data, keys=lambda a: (a.series_id, a.series_id + 1))
     achievement_all = Chain(achievement_data, achievement_data_extra)
     achievement_all_by_series = Index(achievement_all, key=lambda a: a.series_id)
     achievement_by_series = Index(achievement_data, achievement_data_extra, key=lambda a: a.series_id)
@@ -103,11 +104,11 @@ class FakeGameData:
 
 def test_types() -> None:
     game = FakeGameData()
-    typing_extensions.assert_type(game.achievement_data, BoundTable[int, AchievementView])
-    typing_extensions.assert_type(game.tag, BoundTable[str, TagView])
-    typing_extensions.assert_type(game.skill_config, BoundTable[tuple[int, int], SkillView])
-    typing_extensions.assert_type(game.achievement_by_series, BoundIndex[int, AchievementView])
-    typing_extensions.assert_type(FakeGameData.achievement_data, Table[int, AchievementView])
+    _ = typing_extensions.assert_type(game.achievement_data, BoundTable[int, AchievementView])
+    _ = typing_extensions.assert_type(game.tag, BoundTable[str, TagView])
+    _ = typing_extensions.assert_type(game.skill_config, BoundTable[tuple[int, int], SkillView])
+    _ = typing_extensions.assert_type(game.achievement_by_series, BoundIndex[int, AchievementView])
+    _ = typing_extensions.assert_type(FakeGameData.achievement_data, Table[int, AchievementView])
 
 
 def test_get() -> None:
@@ -181,7 +182,7 @@ def test_registry() -> None:
 
 def test_chain() -> None:
     game = FakeGameData()
-    typing_extensions.assert_type(game.achievement_all, BoundChain[int, AchievementView])
+    _ = typing_extensions.assert_type(game.achievement_all, BoundChain[int, AchievementView])
     assert [a._excel.id for a in game.achievement_all.all()] == [1, 2, 3, 4]  # pyright: ignore[reportPrivateUsage]
     assert game.achievement_all[4].series_id == 20
     assert game.achievement_all.get(99) is None
@@ -199,3 +200,10 @@ def test_load_error_is_cached() -> None:
         _ = game.broken.get(1)
     assert isinstance(info.value.__cause__, ValueError)
     assert game.loaded.count("Broken") == 1
+
+
+def test_index_keys() -> None:
+    game = FakeGameData()
+    _ = typing_extensions.assert_type(game.achievement_by_ids, BoundIndex[int, AchievementView])
+    assert [a.series_id for a in game.achievement_by_ids.get(11)] == [10, 10]
+    assert [a.series_id for a in game.achievement_by_ids.get(21)] == [20]

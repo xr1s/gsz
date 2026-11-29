@@ -1,3 +1,4 @@
+from .loader import load_rows
 from .table import (
     BoundChain,
     BoundIndex,
@@ -12,6 +13,7 @@ from .table import (
 )
 
 __all__ = [
+    "load_rows",
     "BoundChain",
     "BoundIndex",
     "BoundTable",

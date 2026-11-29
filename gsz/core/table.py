@@ -259,18 +259,38 @@ class Index(typing.Generic[IK, V]):
     """
     在一个或多个数据表上建立的分组索引描述符
 
-    key 返回 None 的行不进入索引
+    key 返回 None 的行不进入索引；一行对应多个键时用 keys
     多个数据表按参数顺序依次遍历
     """
 
+    @typing.overload
     def __init__(
         self,
         table: Table[typing.Any, V] | Chain[typing.Any, V],
         *tables: Table[typing.Any, V] | Chain[typing.Any, V],
         key: collections.abc.Callable[[V], IK | None],
-    ):
+    ) -> None: ...
+    @typing.overload
+    def __init__(
+        self,
+        table: Table[typing.Any, V] | Chain[typing.Any, V],
+        *tables: Table[typing.Any, V] | Chain[typing.Any, V],
+        keys: collections.abc.Callable[[V], collections.abc.Iterable[IK]],
+    ) -> None: ...
+    def __init__(
+        self,
+        table: Table[typing.Any, V] | Chain[typing.Any, V],
+        *tables: Table[typing.Any, V] | Chain[typing.Any, V],
+        key: collections.abc.Callable[[V], IK | None] | None = None,
+        keys: collections.abc.Callable[[V], collections.abc.Iterable[IK]] | None = None,
+    ) -> None:
         self.tables: tuple[Table[typing.Any, V] | Chain[typing.Any, V], ...] = (table, *tables)
-        self.key: collections.abc.Callable[[V], IK | None] = key
+        if keys is not None:
+            self.keys: collections.abc.Callable[[V], collections.abc.Iterable[IK]] = keys
+        else:
+            assert key is not None
+            single = key
+            self.keys = lambda row: () if (value := single(row)) is None else (value,)
         self.name: str = ""
 
     def __set_name__(self, owner: type, name: str) -> None:
@@ -287,8 +307,7 @@ class Index(typing.Generic[IK, V]):
         for table in self.tables:
             bound_table: BoundTable[typing.Any, V] | BoundChain[typing.Any, V] = getattr(game, table.name)
             for row in bound_table.all():
-                key = self.key(row)
-                if key is not None:
+                for key in self.keys(row):
                     groups.setdefault(key, []).append(row)
         bound = BoundIndex(groups)
         game.__dict__[self.name] = bound
