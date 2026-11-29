@@ -41,6 +41,9 @@ from .item import ItemConfig, ItemCureInfoData, ItemPurpose, ItemUseData
 from .message import (
     EmojiConfig,
     EmojiGroup,
+    LimaoNewsMessage,
+    LimaoNewsMessageItem,
+    LimaoNewsUser,
     MessageContactsCamp,
     MessageContactsConfig,
     MessageContactsType,
@@ -199,6 +202,9 @@ __all__ = (
     # message
     "EmojiConfig",
     "EmojiGroup",
+    "LimaoNewsMessage",
+    "LimaoNewsMessageItem",
+    "LimaoNewsUser",
     "MessageContactsCamp",
     "MessageContactsConfig",
     "MessageContactsType",

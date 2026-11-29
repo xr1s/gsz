@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import abc
-import collections
-import collections.abc
+import dataclasses
 import functools
 import io
 import typing
@@ -14,8 +12,9 @@ from ..excel import message
 from .base import View
 
 if typing.TYPE_CHECKING:
+    import collections.abc
+
     from ...format import Formatter
-    from ..data import GameData
     from .mission import MainMission
 
 
@@ -208,26 +207,17 @@ class MessageContactsConfig(View[excel.MessageContactsConfig]):
     def signature(self) -> str:
         return "" if self._excel.signature_text is None else self._game.text(self._excel.signature_text)
 
-    @functools.cached_property
-    def __camp(self) -> MessageContactsCamp | None:
-        return (
-            None if self._excel.contacts_camp is None else self._game.message_contacts_camp(self._excel.contacts_camp)
-        )
-
     def camp(self) -> MessageContactsCamp | None:
-        return None if self.__camp is None else MessageContactsCamp(self._game, self.__camp._excel)
-
-    @functools.cached_property
-    def __type(self) -> MessageContactsType | None:
-        return (
-            None if self._excel.contacts_type is None else self._game.message_contacts_type(self._excel.contacts_type)
-        )
+        if self._excel.contacts_camp is None:
+            return None
+        return self._game.message_contacts_camp(self._excel.contacts_camp)
 
     def type(self) -> MessageContactsType | None:
-        return None if self.__type is None else MessageContactsType(self._game, self.__type._excel)
+        if self._excel.contacts_type is None:
+            return None
+        return self._game.message_contacts_type(self._excel.contacts_type)
 
-    @functools.cached_property
-    def __sections(self) -> list[MessageSectionConfig]:
+    def sections(self) -> list[MessageSectionConfig]:
         sections = [
             MessageSectionConfig(self._game, section)
             for section in self._game._message_contact_sections.get(self.id, ())  # pyright: ignore[reportPrivateUsage]
@@ -235,8 +225,12 @@ class MessageContactsConfig(View[excel.MessageContactsConfig]):
         sections.sort(key=lambda section: section.id)
         return sections
 
-    def sections(self) -> collections.abc.Iterable[MessageSectionConfig]:
-        return (MessageSectionConfig(self._game, section._excel) for section in self.__sections)
+    def wiki_signature(self) -> str:
+        """Wiki 上只有非自机角色才展示签名"""
+        contacts_type = self.type()
+        if contacts_type is not None and contacts_type.name == "角色":
+            return ""
+        return self.signature
 
     @property
     def __formatter(self) -> Formatter:
@@ -244,6 +238,9 @@ class MessageContactsConfig(View[excel.MessageContactsConfig]):
 
     def wiki(self) -> str:
         name = self.__formatter.format(self.name)
+        camp = self.camp()
+        contacts_type = self.type()
+        signature = self.wiki_signature()
         wiki = io.StringIO()
         # 下面两个 write 是故意放到同一行的，如果需要美观，复制到 Wiki 的时候再手动添加换行
         _ = wiki.write("{{提示|蓝色|此为数据储存区域，如果您是不小心进入此页面的，请返回[[短信|主页面]]。}}")
@@ -254,20 +251,19 @@ class MessageContactsConfig(View[excel.MessageContactsConfig]):
         _ = wiki.write("\n|名称=")
         _ = wiki.write(name)
         _ = wiki.write("\n|阵营=")
-        _ = wiki.write("" if self.__camp is None else self.__camp.name)
+        _ = wiki.write("" if camp is None else camp.name)
         _ = wiki.write("\n|类型=")
-        _ = wiki.write("" if self.__type is None else self.__type.name)
+        _ = wiki.write("" if contacts_type is None else contacts_type.name)
         _ = wiki.write("\n|头像= <!-- ")
         _ = wiki.write(self._excel.icon_path)
         _ = wiki.write(" -->")
         _ = wiki.write("\n}}")
-        for section in self.__sections:
+        for section in self.sections():
             _ = wiki.write("\n\n{{短信内容\n|人物=")
             _ = wiki.write(name)
-            contacts_type = "" if self.__type is None else self.__type.name
-            if contacts_type != "角色" and self.signature != "":
+            if signature != "":
                 _ = wiki.write("\n|签名=")
-                _ = wiki.write(self.signature)
+                _ = wiki.write(signature)
             _ = wiki.write("\n|短信标题=<!-- 填入相关事件或任务 -->")
             _ = wiki.write("\n|版本=<!-- 填入版本 -->")
             _ = wiki.write("\n|排序=<!-- 填入排序 -->")
@@ -279,7 +275,7 @@ class MessageContactsConfig(View[excel.MessageContactsConfig]):
                 _ = wiki.write("\n|任务链接=<!-- 填入任务名 -->")
                 _ = wiki.write("\n|活动链接=<!-- 填入活动名 -->")
             _ = wiki.write("\n|内容=")
-            section.wiki_iter_message(wiki, "\n  ", section, None)
+            _ = wiki.write(section.wiki_content("\n  "))
             _ = wiki.write("\n}}")
         return wiki.getvalue()
 
@@ -307,12 +303,8 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
     def section_id(self) -> int | None:
         return self._excel.section_id
 
-    @functools.cached_property
-    def __section(self) -> MessageSectionConfig | None:
-        return None if self._excel.section_id is None else self._game.message_section_config(self._excel.section_id)
-
     def section(self) -> MessageSectionConfig | None:
-        return None if self.__section is None else MessageSectionConfig(self._game, self.__section._excel)
+        return None if self._excel.section_id is None else self._game.message_section_config(self._excel.section_id)
 
     @functools.cached_property
     def main_text(self) -> str:
@@ -326,7 +318,7 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
     def type(self) -> message.ItemType:
         return self._excel.item_type
 
-    @functools.cached_property
+    @property
     def next_ids(self) -> tuple[int, ...]:
         return tuple(self._excel.next_item_id_list)
 
@@ -352,12 +344,10 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
             else f"{main_text}<!-- Image: 穹 {image.image_path} 星 {image.female_image_path} -->"
         )
 
-    @functools.cached_property
-    def _contacts(self) -> MessageContactsConfig | None:
-        return None if self._excel.contacts_id is None else self._game.message_contacts_config(self._excel.contacts_id)
-
     def contacts(self) -> MessageContactsConfig | None:
-        return None if self._contacts is None else MessageContactsConfig(self._game, self._contacts._excel)
+        if self._excel.contacts_id is None:
+            return None
+        return self._game.message_contacts_config(self._excel.contacts_id)
 
     def wiki_sticker(self) -> EmojiConfig | None:
         if self.content_id is None:
@@ -423,6 +413,25 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
                 text = f"<!-- Video: {video.image_path} -->"
         return text
 
+    def wiki_bubble(self, npc_name: str) -> _Bubble:
+        """npc_name 是 NPC 消息没有指定联系人时显示的名字，一般就是本次聊天的联系人"""
+        contacts = self.contacts()
+        contacts_name = None if contacts is None else self.__formatter.format(contacts.name)
+        match self._excel.sender:
+            case message.Sender.NPC:
+                line = _wiki_dialogue("左", contacts_name or npc_name, self.wiki_type(), self.wiki_main_text())
+            case message.Sender.Player | message.Sender.PlayerAuto:
+                line = _wiki_dialogue("右", contacts_name or "开拓者", self.wiki_type(), self.wiki_main_text())
+            case message.Sender.System:
+                line = _wiki_warning(self.__formatter.format(self.main_text))
+        sticker = self.wiki_sticker() if self.type is message.ItemType.Sticker else None
+        return _Bubble(
+            line=line,
+            option=self.__formatter.format(self.option_text),
+            sticker=None if sticker is None else sticker.wiki(),
+            next_ids=self.next_ids,
+        )
+
 
 class MessageItemImage(View[excel.MessageItemImage]):
     ExcelOutput: typing.Final = excel.MessageItemImage
@@ -467,328 +476,333 @@ class MessageItemVideo(View[excel.MessageItemVideo]):
         return self._excel.image_path
 
 
-class _Node(metaclass=abc.ABCMeta):
-    """消息节点，可能是起点 MessageSectionConfig 或任意节点 _Message"""
-
-    def __init__(self):
-        self.confluence: MessageItemConfig | _Uninit | None = _uninit
-
-    @property
-    @abc.abstractmethod
-    def id(self) -> int: ...  # 用于调试，倒是可以删，不过还是放着吧
-
-    @property
-    @abc.abstractmethod
-    def _option_half(self) -> bool:
-        """表示本 _Node 是用来处理 MainText 还是处理 NextItemIDList 的"""
-
-    @functools.cached_property
-    @abc.abstractmethod
-    def _successors(self) -> tuple[_Message, ...]:
-        """
-        后继需要处理的节点
-        对于 option_half 的节点就是 NextItemIDList 指向的 _Node, 且后继 _option_half 都是 False
-        对于 main_text_half 的节点的后继那就是 _option_half == True 的同一个对象
-        """
-
-
-class _Uninit: ...
-
-
-_uninit = _Uninit()
-
-
-class _Message(MessageItemConfig, _Node):  # pyright: ignore[reportUnsafeMultipleInheritance]
-    # 反正是非导出对象，这里就搞一堆后置初始化了
-    # message_dict 和 neighbour 是需要由 MessageSectionConfig 初始化
-    # 这是因为这些数据上挂了 functools，为了避免对同一条消息反反复复计算文案和后置所以都放到一起
-    def __init__(self, game: GameData, message: excel.MessageItemConfig, is_option: bool = False):
-        MessageItemConfig.__init__(self, game, message)
-        _Node.__init__(self)
-        self.__is_option = is_option
-        """self 表示选项还是正文"""
-        self.message_dict: dict[int, _Message] = {}  # 依赖外部手动初始化
-        """所有同 section 的 message"""
-        self.neighbour: _Message | None = None  # 依赖外部手动初始化
-        """neighbour 表示当自己不是 option_half 时候的后继"""
-
-    @functools.cached_property
-    def _successors(self) -> tuple[_Message, ...]:
-        if len(self._excel.next_item_id_list) == 0:
-            return ()
-        # 后继有 0 个的情况不可能有 _option_half
-        if self._option_half:
-            return tuple(self.message_dict[id] for id in self._excel.next_item_id_list)
-        if self.neighbour is not None:
-            return (self.neighbour,)
-        # 这里 next_item_id_list 只可能有一项
-        assert len(self._excel.next_item_id_list) == 1
-        return (self.message_dict[self._excel.next_item_id_list[0]],)
-
-    @property
-    @typing_extensions.override
-    def _option_half(self) -> bool:
-        return self.__is_option
-
-    def shallow_eq(self, other: _Message) -> bool:
-        """
-        当自身数据一样时，判断为相等
-        需要注意的是，对于选项来说，它的「自身」是包含 NextItem 的 OptionText 的，也就是我们要多找一层
-        """
-        if self is other:
-            return True
-        if self._game is not other._game:
-            return False
-        if self._excel is other._excel or self._excel.id_ == other._excel.id_:
-            return True
-        if self._option_half:
-            # 是 option 的情况只需要判断后继们的 OptionText 是否相等
-            this_options = [message.option_text for message in self._successors]
-            that_options = [message.option_text for message in other._successors]
-            return this_options == that_options
-        this_contacts = None if self._contacts is None else self._contacts.name
-        that_contacts = None if other._contacts is None else other._contacts.name
-        return (
-            this_contacts == that_contacts and self.content_id == other.content_id and self.main_text == other.main_text
-        )
-
-    @typing_extensions.override
-    def __eq__(self, other: object) -> bool:
-        """
-        当且仅当所有自身和所有后继都相等时，才判断为相等
-        需要注意的是最后一步判断后继是否相等存在递归，可能会导致性能劣化。
-        目前经测试影响不大，可能是提前用 ID 判等跳出的数据比较多，也就是 ID 不同内容相同的极端数据比较少
-        """
-        if not isinstance(other, _Message):
-            return False
-        if self is other:
-            return True
-        if self._option_half != other._option_half:
-            return False
-        if self._excel is other._excel or self._excel.id_ == other._excel.id_:
-            return True  # 因为上面已经过滤了选择和非选择不一样的情况，所以这里肯定是 True
-        if not self.shallow_eq(other):
-            return False
-        return self._successors == other._successors
-
-    @functools.cached_property
-    def __hash_cache(self) -> int:
-        """
-        计算并缓存 hash 值
-        需要注意的是最后一项包含了后继 hash 会导致递归，所以需要缓存
-        没有缓存会导致性能劣化，目前看全部短信算一次加起来总共从 3s 劣化到 5s 左右
-        """
-        if self._option_half:
-            return hash((*(message.option_text for message in self._successors), *self._successors))
-        contacts_name = "" if self._contacts is None else self._contacts.name
-        return hash((contacts_name, self.content_id, self.main_text, *self._successors))
-
-    @typing_extensions.override
-    def __hash__(self) -> int:
-        return self.__hash_cache
-
-
-class MessageSectionConfig(View[excel.MessageSectionConfig], _Node):  # pyright: ignore[reportUnsafeMultipleInheritance]
+class MessageSectionConfig(View[excel.MessageSectionConfig]):
     ExcelOutput: typing.Final = excel.MessageSectionConfig
 
-    def __init__(self, game: GameData, excel: excel.MessageSectionConfig):
-        View.__init__(self, game, excel)  # pyright: ignore[reportUnknownMemberType]
-        _Node.__init__(self)
-
     @property
-    @typing_extensions.override
     def id(self) -> int:
         return self._excel.id
 
-    @functools.cached_property
-    def __contacts(self) -> MessageContactsConfig:
+    def contacts(self) -> MessageContactsConfig:
         return MessageContactsConfig(self._game, self._game._message_section_contacts[self.id])  # pyright: ignore[reportPrivateUsage]
 
-    def contacts(self) -> MessageContactsConfig:
-        return MessageContactsConfig(self._game, self.__contacts._excel)
+    def main_mission(self) -> MainMission | None:
+        if self._excel.main_mission_link is None:
+            return None
+        return self._game.main_mission(self._excel.main_mission_link)
 
-    @property
-    @typing_extensions.override
-    def _option_half(self) -> bool:
-        return True  # MessageSection 不会有正文，总是要找后继，所以这里 option_half 只能是 True
-
-    @functools.cached_property
-    def _successors(self) -> tuple[_Message, ...]:
-        return tuple(self.__message_dict[id] for id in self._excel.start_message_item_id_list)
-
-    def __find_confluence(self, current: _Node) -> _Message | None:
-        """找到公共后继，主要为了找到选项终点合并后续重复项"""
-        if current.confluence is not _uninit:
-            return current.confluence  # pyright: ignore[reportReturnType]
-        if len(current._successors) == 0:
-            current.confluence = None
-            return current.confluence
-        if len(current._successors) == 1:
-            current.confluence = current._successors[0]
-            return current.confluence  # 还是可能有没设置的，比如 MessageSectionConfig
-        queue: list[_Message | None] = list(current._successors)
-        visit: dict[_Message, int] = collections.defaultdict(int)
-        while any(node is not None for node in queue):
-            for index, node in enumerate(queue):
-                if node is None:
-                    # 某条分支已经迭代到整个对话列表最后一句了，这条分支不继续找了
-                    # 但是有可能另一分支速度较慢，仍未到聚合点，所以需要继续迭代找完为止
-                    continue
-                next_node = self.__find_confluence(node)
-                queue[index] = next_node
-                if next_node is None:
-                    continue
-                visit[next_node] += 1
-                if visit[next_node] == len(queue):
-                    current.confluence = next_node
-                    return current.confluence
-        current.confluence = None
-        return current.confluence
+    def items(self) -> list[MessageItemConfig]:
+        items = self._game._message_section_config_items.get(self.id, ())  # pyright: ignore[reportPrivateUsage]
+        return [MessageItemConfig(self._game, item) for item in items]
 
     @property
     def __formatter(self) -> Formatter:
         return self._game._mw_formatter  # pyright: ignore[reportPrivateUsage]
 
-    @staticmethod
-    def __wiki_dialogue(
-        wiki: typing.IO[str], direction: typing.Literal["左", "右"], contacts_name: str, item: MessageItemConfig
-    ):
-        _ = wiki.write("{{角色对话|")
-        _ = wiki.write(direction)
-        _ = wiki.write("|")
-        _ = wiki.write(contacts_name)
-        _ = wiki.write("|")
-        _ = wiki.write(item.wiki_type())
-        _ = wiki.write("|")
-        _ = wiki.write(item.wiki_main_text())
-        _ = wiki.write("}}")
-
-    def __wiki_write_message_select(self, wiki: typing.IO[str], indent: str, node: _Node, confluence: _Message | None):
-        """
-        处理需要玩家选择的选项（分支）消息
-        本函数会直接写入这条选项分支开的后续剧情
-        直到所有分支重新汇合为止
-
-        参数 item 是分支开始的选项消息，confluence 是若本选项外面还套着一层选项，则传入外层选项的聚合节点
-        """
-        if len(node._successors) == 1 and (
-            node._successors[0]._excel.option_text is None
-            or self._game.text(node._successors[0]._excel.option_text) == ""
-        ):
-            return  # 应该只有 MessageSectionConfig 进来的时候会直接从这里返回
-        _ = wiki.write(indent)
-        _ = wiki.write("{{短信选项")
-        is_sticker = all(item.type is message.ItemType.Sticker for item in node._successors)
-        if is_sticker:
-            _ = wiki.write("|表情")
-        if len(node._successors) == 1:
-            indent = ""  # 假选项
-        next_indent = indent + "  "
-        for index, next_node in enumerate(node._successors):
-            _ = wiki.write(indent)
-            _ = wiki.write(f"|选项{index + 1}=")
-            if is_sticker:
-                sticker = next_node.wiki_sticker()
-                assert sticker is not None
-                _ = wiki.write(sticker.wiki())
-            else:
-                _ = wiki.write(self.__formatter.format(next_node.option_text))
-            if next_node != confluence:
-                _ = wiki.write(indent)
-                _ = wiki.write(f"|剧情{index + 1}=")
-                self.wiki_iter_message(wiki, next_indent, next_node, confluence)
-        _ = wiki.write(indent)
-        _ = wiki.write("}}")
-
-    def __wiki_write_message_single(self, wiki: typing.IO[str], indent: str, item: _Message):
-        """处理当前消息非选项部分的情况"""
-        contacts_name = ""
-        _ = wiki.write(indent)
-        match item._excel.sender:
-            case message.Sender.NPC:
-                contacts = item.contacts() or self.contacts()
-                contacts_name = self.__formatter.format(contacts.name)
-                self.__wiki_dialogue(wiki, "左", contacts_name, item)
-            case message.Sender.Player | message.Sender.PlayerAuto:
-                contacts = item.contacts()
-                contacts_name = "开拓者" if contacts is None else self.__formatter.format(contacts.name)
-                self.__wiki_dialogue(wiki, "右", contacts_name, item)
-            case message.Sender.System:
-                _ = wiki.write("{{短信警告|")
-                _ = wiki.write(self.__formatter.format(item.main_text))
-                _ = wiki.write("}}")
-
-    def wiki_iter_message(self, wiki: typing.IO[str], indent: str, node: _Node, confluence: _Message | None):
-        """
-        用于生成完整短信内容
-        逻辑比较复杂，原因在于数据结构不够解耦，选项和正文是耦合在一起的
-        """
-        if node == confluence:
-            return
-        next_confluence = self.__find_confluence(node)
-        if node._option_half:
-            self.__wiki_write_message_select(wiki, indent, node, next_confluence)
-        else:
-            assert isinstance(node, _Message)
-            self.__wiki_write_message_single(wiki, indent, node)
-        if next_confluence is not None:
-            self.wiki_iter_message(wiki, indent, next_confluence, confluence)
-
-    @functools.cached_property
-    def __main_mission(self) -> MainMission | None:
-        return None if self._excel.main_mission_link is None else self._game.main_mission(self._excel.main_mission_link)
-
-    def main_mission(self) -> MainMission | None:
-        from .mission import MainMission
-
-        return None if self.__main_mission is None else MainMission(self._game, self.__main_mission._excel)
-
-    @functools.cached_property
-    def __message_dict(self) -> dict[int, _Message]:
-        # 逻辑是这样的
-        # 进入 wiki_iter_message 之后，立刻就会执行 self.__find_confluence(self)
-        # 找 confluence 的时候会找 self 的 _successors，这里就会调用这个 self.__message_dict
-        # 于是所有 _Message 就被初始化了
-        items = self._game._message_section_config_items[self._excel.id_]  # pyright: ignore[reportPrivateUsage]
-        message_dict: dict[int, _Message] = {}
-        messages: list[_Message] = []
-        for item in items:
-            # 用缩写是因为 message 被包名占了，用不了……
-            msg = _Message(self._game, item)
-            message_dict[msg.id] = msg
-            messages.append(msg)
-        for msg in messages:
-            msg.message_dict = message_dict
-            if len(msg._excel.next_item_id_list) == 0:
-                continue
-            if len(msg._excel.next_item_id_list) > 1:
-                option_message = _Message(self._game, msg._excel, True)
-                msg.neighbour = option_message
-                option_message.message_dict = message_dict
-            else:  # 存在只有一个选项的假选择，需要判断后继的 OptionText 是否非空
-                next_message = message_dict.get(msg._excel.next_item_id_list[0])
-                if next_message is not None and next_message._excel.option_text is not None:
-                    option_message = _Message(self._game, msg._excel, True)
-                    msg.neighbour = option_message
-                    option_message.message_dict = message_dict
-        return message_dict
+    def wiki_content(self, indent: str) -> str:
+        """短信正文，每条消息之前都会写入 indent"""
+        npc_name = self.__formatter.format(self.contacts().name)
+        bubbles = {item.id: item.wiki_bubble(npc_name) for item in self.items()}
+        return _MessageFlow(bubbles, self._excel.start_message_item_id_list).wiki(indent)
 
     def wiki(self) -> str:
         wiki = io.StringIO()
-        _ = wiki.write("{{角色对话|模板开始|")
-        _ = wiki.write(self.__contacts.name)
-        contacts_type = self.__contacts.type()
-        contacts_type = "" if contacts_type is None else contacts_type.name
-        if contacts_type != "角色" and self.__contacts.signature != "":
-            _ = wiki.write("|")
-            _ = wiki.write(self.__contacts.signature)
-        _ = wiki.write("}}")
-        self.wiki_iter_message(wiki, "\n  ", self, None)
-        if self.__main_mission is not None:
+        _ = wiki.write(_wiki_chat_start(self.contacts()))
+        _ = wiki.write(self.wiki_content("\n  "))
+        main_mission = self.main_mission()
+        if main_mission is not None:
             _ = wiki.write("\n  {{接取任务|")
-            _ = wiki.write(str(self.__main_mission.type))
+            _ = wiki.write(str(main_mission.type))
             _ = wiki.write("|")
-            _ = wiki.write(self.__main_mission.name)
+            _ = wiki.write(main_mission.name)
             _ = wiki.write("}}")
         _ = wiki.write("\n{{角色对话|模板结束}}")
         return wiki.getvalue()
+
+
+class LimaoNewsUser(View[excel.LimaoNewsUser]):
+    ExcelOutput: typing.Final = excel.LimaoNewsUser
+
+    @property
+    def id(self) -> int:
+        return self._excel.id
+
+    @functools.cached_property
+    def name(self) -> str:
+        return self._game.text(self._excel.name)
+
+    @property
+    def icon_path(self) -> str:
+        return self._excel.icon_path
+
+
+class LimaoNewsMessageItem(View[excel.LimaoNewsMessageItem]):
+    ExcelOutput: typing.Final = excel.LimaoNewsMessageItem
+
+    @property
+    def id(self) -> int:
+        return self._excel.id
+
+    @property
+    def sender(self) -> message.LimaoNewsSender:
+        return self._excel.sender
+
+    @property
+    def type(self) -> message.ItemType:
+        return self._excel.item_type
+
+    @functools.cached_property
+    def main_text(self) -> str:
+        return "" if self._excel.main_text is None else self._game.text(self._excel.main_text)
+
+    @functools.cached_property
+    def option_text(self) -> str:
+        return "" if self._excel.option_text is None else self._game.text(self._excel.option_text)
+
+    @property
+    def next_ids(self) -> tuple[int, ...]:
+        return tuple(self._excel.next_item_id_list)
+
+    def user(self) -> LimaoNewsUser | None:
+        return None if self._excel.user_id is None else self._game.limao_news_user(self._excel.user_id)
+
+    def wiki_sticker(self) -> EmojiConfig | None:
+        return None if self._excel.emoji_id is None else self._game.emoji_config(self._excel.emoji_id)
+
+    @property
+    def __formatter(self) -> Formatter:
+        return self._game._mw_formatter  # pyright: ignore[reportPrivateUsage]
+
+    def wiki_type(self) -> str:
+        match self.type:
+            case message.ItemType.Sticker:
+                return "表情"
+            case message.ItemType.Text:
+                return "文本"
+            case _:
+                return "图片"
+
+    def wiki_main_text(self) -> str:
+        match self.type:
+            case message.ItemType.Sticker:
+                sticker = self.wiki_sticker()
+                assert sticker is not None
+                return sticker.wiki()
+            case message.ItemType.Image:
+                main_text = "" if self.main_text == "" else self.__formatter.format(self.main_text) + " "
+                return f"{main_text}<!-- Image: {self._excel.image_path} -->"
+            case _:
+                return self.__formatter.format(self.main_text)
+
+    def wiki_bubble(self) -> _Bubble:
+        match self.sender:
+            case message.LimaoNewsSender.Limao:
+                user = self.user()
+                assert user is not None
+                name = self.__formatter.format(user.name)
+                line = _wiki_dialogue("左", name, self.wiki_type(), self.wiki_main_text())
+            case message.LimaoNewsSender.PlayerAuto | message.LimaoNewsSender.PlayerOption:
+                line = _wiki_dialogue("右", "开拓者", self.wiki_type(), self.wiki_main_text())
+            case message.LimaoNewsSender.System:
+                line = _wiki_warning(self.__formatter.format(self.main_text))
+        sticker = self.wiki_sticker() if self.type is message.ItemType.Sticker else None
+        return _Bubble(
+            line=line,
+            option=self.__formatter.format(self.option_text),
+            sticker=None if sticker is None else sticker.wiki(),
+            next_ids=self.next_ids,
+        )
+
+
+class LimaoNewsMessage(View[excel.LimaoNewsMessage]):
+    ExcelOutput: typing.Final = excel.LimaoNewsMessage
+
+    CONTACTS_ID: typing.Final = 210
+    """游戏内这些聊天显示在「AAA《狸狸周刊》需求批发」群聊中"""
+
+    @property
+    def id(self) -> int:
+        return self._excel.id
+
+    def contacts(self) -> MessageContactsConfig:
+        contacts = self._game.message_contacts_config(self.CONTACTS_ID)
+        assert contacts is not None
+        return contacts
+
+    def items(self) -> list[LimaoNewsMessageItem]:
+        """从起始消息出发，沿着后继找到的所有消息"""
+        items: dict[int, LimaoNewsMessageItem] = {}
+        pending = [self._excel.start_item_id]
+        while len(pending) > 0:
+            item_id = pending.pop()
+            if item_id in items:
+                continue
+            item = self._game.limao_news_message_item(item_id)
+            assert item is not None
+            items[item_id] = item
+            pending.extend(item.next_ids)
+        return sorted(items.values(), key=lambda item: item.id)
+
+    def wiki_content(self, indent: str) -> str:
+        """短信正文，每条消息之前都会写入 indent"""
+        bubbles = {item.id: item.wiki_bubble() for item in self.items()}
+        return _MessageFlow(bubbles, (self._excel.start_item_id,)).wiki(indent)
+
+    def wiki(self) -> str:
+        wiki = io.StringIO()
+        _ = wiki.write(_wiki_chat_start(self.contacts()))
+        _ = wiki.write(self.wiki_content("\n  "))
+        _ = wiki.write("\n{{角色对话|模板结束}}")
+        return wiki.getvalue()
+
+
+def _wiki_chat_start(contacts: MessageContactsConfig) -> str:
+    signature = contacts.wiki_signature()
+    if signature == "":
+        return "{{角色对话|模板开始|" + contacts.name + "}}"
+    return "{{角色对话|模板开始|" + contacts.name + "|" + signature + "}}"
+
+
+def _wiki_dialogue(direction: typing.Literal["左", "右"], name: str, item_type: str, text: str) -> str:
+    return "{{角色对话|" + direction + "|" + name + "|" + item_type + "|" + text + "}}"
+
+
+def _wiki_warning(text: str) -> str:
+    return "{{短信警告|" + text + "}}"
+
+
+@dataclasses.dataclass(frozen=True)
+class _Bubble:
+    """渲染好的单条消息，与消息来自哪张表无关"""
+
+    line: str
+    """消息本身"""
+    option: str
+    """作为选项时的选项文本，为空表示这条消息不是选项"""
+    sticker: str | None
+    """表情消息作为选项时显示的表情"""
+    next_ids: tuple[int, ...]
+
+
+@dataclasses.dataclass(frozen=True, eq=False)
+class _Say:
+    """一条消息"""
+
+    line: str
+    next: _Say | _Choice | None
+
+
+@dataclasses.dataclass(frozen=True)
+class _Option:
+    label: str
+    sticker: str | None
+    say: _Say
+    """选择后玩家发出的消息，后续剧情从这里开始"""
+
+
+@dataclasses.dataclass(frozen=True, eq=False)
+class _Choice:
+    """需要玩家选择的选项"""
+
+    options: tuple[_Option, ...]
+
+
+_Node: typing_extensions.TypeAlias = _Say | _Choice
+
+
+class _MessageFlow:
+    """
+    一次聊天的对话图
+
+    构图时自底向上合并内容完全相同的节点：渲染结果相同、后继也相同的两个节点会变成同一个对象
+    因此选项分支只要后续剧情一样（即使是数据里不同 ID 的消息），也会汇合到同一个节点上
+    之后判断节点是否相同只需要比较对象本身
+    """
+
+    def __init__(self, bubbles: collections.abc.Mapping[int, _Bubble], start_ids: collections.abc.Sequence[int]):
+        self.__bubbles = bubbles
+        self.__says: dict[int, _Say] = {}
+        self.__nodes: dict[object, _Node] = {}
+        self.__meets: dict[_Choice, _Node | None] = {}
+        self.__root = self.__follow(start_ids)
+
+    def __intern(self, key: object, node: _Node) -> _Node:
+        return self.__nodes.setdefault(key, node)
+
+    def __say(self, id: int) -> _Say:
+        say = self.__says.get(id)
+        if say is not None:
+            return say
+        bubble = self.__bubbles[id]
+        successor = self.__follow(bubble.next_ids)
+        say = self.__intern((bubble.line, successor), _Say(bubble.line, successor))
+        assert isinstance(say, _Say)
+        self.__says[id] = say
+        return say
+
+    def __follow(self, ids: collections.abc.Sequence[int]) -> _Node | None:
+        """消息的后继：没有后继、直接接下一条消息、或者先让玩家选择"""
+        if len(ids) == 0:
+            return None
+        if len(ids) == 1 and self.__bubbles[ids[0]].option == "":
+            return self.__say(ids[0])
+        options = tuple(_Option(self.__bubbles[id].option, self.__bubbles[id].sticker, self.__say(id)) for id in ids)
+        return self.__intern(options, _Choice(options))
+
+    def __step(self, node: _Node) -> _Node | None:
+        """跳过 node 之后（如果是选项，则跳过整个选项分支）的下一个节点"""
+        if isinstance(node, _Say):
+            return node.next
+        return self.__meet(node)
+
+    def __meet(self, choice: _Choice) -> _Node | None:
+        """所有分支的第一个公共节点，也就是选项结束后的剧情"""
+        if choice in self.__meets:
+            return self.__meets[choice]
+        chains = [self.__chain(option.say) for option in choice.options]
+        others = [set(chain) for chain in chains[1:]]
+        meet = next((node for node in chains[0] if all(node in other for other in others)), None)
+        self.__meets[choice] = meet
+        return meet
+
+    def __chain(self, node: _Node | None) -> list[_Node]:
+        chain: list[_Node] = []
+        while node is not None:
+            chain.append(node)
+            node = self.__step(node)
+        return chain
+
+    def wiki(self, indent: str) -> str:
+        wiki = io.StringIO()
+        self.__wiki_write(wiki, indent, self.__root, None)
+        return wiki.getvalue()
+
+    def __wiki_write(self, wiki: typing.IO[str], indent: str, node: _Node | None, stop: _Node | None):
+        while node is not None and node is not stop:
+            if isinstance(node, _Say):
+                _ = wiki.write(indent)
+                _ = wiki.write(node.line)
+            else:
+                self.__wiki_write_choice(wiki, indent, node)
+            node = self.__step(node)
+
+    def __wiki_write_choice(self, wiki: typing.IO[str], indent: str, choice: _Choice):
+        meet = self.__meet(choice)
+        _ = wiki.write(indent)
+        _ = wiki.write("{{短信选项")
+        is_sticker = all(option.sticker is not None for option in choice.options)
+        if is_sticker:
+            _ = wiki.write("|表情")
+        if len(choice.options) == 1:
+            indent = ""  # 只有一个选项时写在同一行
+        next_indent = indent + "  "
+        for index, option in enumerate(choice.options, 1):
+            _ = wiki.write(indent)
+            _ = wiki.write(f"|选项{index}=")
+            _ = wiki.write(option.sticker if is_sticker and option.sticker is not None else option.label)
+            if option.say is not meet:
+                _ = wiki.write(indent)
+                _ = wiki.write(f"|剧情{index}=")
+                self.__wiki_write(wiki, next_indent, option.say, meet)
+        _ = wiki.write(indent)
+        _ = wiki.write("}}")

@@ -932,6 +932,18 @@ class GameData:
     def emoji_group(self):
         """表情包"""
 
+    @excel_output(view.LimaoNewsMessage)
+    def limao_news_message(self):
+        """《狸狸周刊》群聊中的一次聊天"""
+
+    @excel_output(view.LimaoNewsMessageItem)
+    def limao_news_message_item(self):
+        """《狸狸周刊》群聊单条消息"""
+
+    @excel_output(view.LimaoNewsUser)
+    def limao_news_user(self):
+        """《狸狸周刊》群聊发言人"""
+
     @excel_output(view.MessageContactsCamp)
     def message_contacts_camp(self):
         """联系人阵营"""
