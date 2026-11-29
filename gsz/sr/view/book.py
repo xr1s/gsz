@@ -11,11 +11,11 @@ if typing.TYPE_CHECKING:
 
 
 class BookDisplayType(View[excel.BookDisplayType]):
-    ExcelOutput: typing.Final = excel.BookDisplayType
+    Excel: typing.Final = excel.BookDisplayType
 
 
 class BookSeriesConfig(View[excel.BookSeriesConfig]):
-    ExcelOutput: typing.Final = excel.BookSeriesConfig
+    Excel: typing.Final = excel.BookSeriesConfig
 
     @functools.cached_property
     def name(self) -> str:
@@ -33,7 +33,7 @@ class BookSeriesConfig(View[excel.BookSeriesConfig]):
 
     @functools.cached_property
     def __world(self) -> BookSeriesWorld:
-        world = self._game.book_series_world(self._excel.book_series_world)
+        world = self._game.book_series_world.get(self._excel.book_series_world)
         assert world is not None
         return world
 
@@ -42,8 +42,7 @@ class BookSeriesConfig(View[excel.BookSeriesConfig]):
 
     @functools.cached_property
     def __books(self) -> list[LocalbookConfig]:
-        books = self._game._book_series_localbook.get(self.id, ())  # pyright: ignore[reportPrivateUsage]
-        return [LocalbookConfig(self._game, excel) for excel in books]
+        return self._game.localbook_config_by_series.get(self.id)
 
     def books(self) -> collections.abc.Iterable[LocalbookConfig]:
         return (LocalbookConfig(self._game, book._excel) for book in self.__books)
@@ -58,9 +57,9 @@ class BookSeriesConfig(View[excel.BookSeriesConfig]):
 
     @functools.cached_property
     def series_type(self) -> str:
-        item = self._game.item_config_book(self.__books[0].id)
+        item = self._game.item_config_book.get(self.__books[0].id)
         if item is None:
-            item = self._game.item_config(self.__books[0].id)
+            item = self._game.item_config.get(self.__books[0].id)
         if item is None:
             return "资料"  #  大地图或者剧情中散落的阅读物
         [_file_path, file_name] = item.icon_path.rsplit("/", 1)
@@ -107,7 +106,7 @@ class BookSeriesConfig(View[excel.BookSeriesConfig]):
 
 
 class BookSeriesWorld(View[excel.BookSeriesWorld]):
-    ExcelOutput: typing.Final = excel.BookSeriesWorld
+    Excel: typing.Final = excel.BookSeriesWorld
 
     @property
     def id(self) -> int:
@@ -119,7 +118,11 @@ class BookSeriesWorld(View[excel.BookSeriesWorld]):
 
 
 class LocalbookConfig(View[excel.LocalbookConfig]):
-    ExcelOutput: typing.Final = excel.LocalbookConfig
+    Excel: typing.Final = excel.LocalbookConfig
+
+    @property
+    def series_id(self) -> int:
+        return self._excel.book_series_id
 
     @functools.cached_property
     def name(self) -> str:
@@ -131,7 +134,7 @@ class LocalbookConfig(View[excel.LocalbookConfig]):
 
     @functools.cached_property
     def series(self) -> BookSeriesConfig:
-        series = self._game.book_series_config(self._excel.book_series_id)
+        series = self._game.book_series_config.get(self._excel.book_series_id)
         assert series is not None
         return series
 

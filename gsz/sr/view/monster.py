@@ -40,7 +40,7 @@ def wiki_name(name: str) -> str:
 class EliteGroup(View[excel.EliteGroup]):
     """精英组别，属性加成"""
 
-    ExcelOutput: typing.Final = excel.EliteGroup
+    Excel: typing.Final = excel.EliteGroup
 
     @property
     def attack_ratio(self) -> float:
@@ -54,7 +54,7 @@ class EliteGroup(View[excel.EliteGroup]):
 class HardLevelGroup(View[excel.HardLevelGroup]):
     """敌方属性成长详情"""
 
-    ExcelOutput: typing.Final = excel.HardLevelGroup
+    Excel: typing.Final = excel.HardLevelGroup
 
     @property
     def level(self) -> int:
@@ -72,7 +72,7 @@ class HardLevelGroup(View[excel.HardLevelGroup]):
 class MonsterCamp(View[excel.MonsterCamp]):
     """敌人阵营"""
 
-    ExcelOutput: typing.Final = excel.MonsterCamp
+    Excel: typing.Final = excel.MonsterCamp
 
     @functools.cached_property
     def name(self) -> str:
@@ -88,7 +88,15 @@ class MonsterConfig(View[excel.MonsterConfig]):
     比如在深渊里的会适当调高降低属性等
     """
 
-    ExcelOutput: typing.Final = excel.MonsterConfig
+    Excel: typing.Final = excel.MonsterConfig
+
+    @property
+    def template_id(self) -> int:
+        return self._excel.monster_template_id
+
+    @property
+    def summon_ids(self) -> collections.abc.Sequence[int]:
+        return self._excel.summon_id_list or ()
 
     @property
     def id(self) -> int:
@@ -104,9 +112,9 @@ class MonsterConfig(View[excel.MonsterConfig]):
 
     @functools.cached_property
     def __template(self) -> MonsterTemplateConfig | None:
-        template = self._game.monster_template_config(self._excel.monster_template_id)
+        template = self._game.monster_template_config.get(self._excel.monster_template_id)
         if template is None:
-            template = self._game.monster_template_unique_config(self._excel.monster_template_id)
+            template = self._game.monster_template_unique_config.get(self._excel.monster_template_id)
         return template  # 注意 1.0~1.3, 2.0 存在几个数据会返回 None
 
     def template(self) -> MonsterTemplateConfig | None:
@@ -139,8 +147,8 @@ class MonsterConfig(View[excel.MonsterConfig]):
             return self  # 除了全部迭代，正常处理逻辑不会到这个分支，这个分支是处理一些数据错误的
         # 不能用 template_group_id 算原型，否则「（完整）」、「（错误）」等也会被归为一类
         template_id = self.__template._excel.monster_template_id
-        monsters = self._game._monster_template_monster[template_id]  # pyright: ignore[reportPrivateUsage]
-        return MonsterConfig(self._game, min(monsters, key=lambda monster: monster.monster_id))
+        monsters = self._game.monster_config_by_template.get(template_id)
+        return min(monsters, key=lambda monster: monster.id)
 
     def prototype(self) -> MonsterConfig:
         """
@@ -188,7 +196,7 @@ class MonsterConfig(View[excel.MonsterConfig]):
             return 0.0
         match level:
             case int():
-                hard_level_group = self._game.hard_level_group(self._excel.hard_level_group, level)
+                hard_level_group = self._game.hard_level_group.get((self._excel.hard_level_group, level))
             case HardLevelGroup():
                 hard_level_group = level
             case None:
@@ -211,7 +219,7 @@ class MonsterConfig(View[excel.MonsterConfig]):
         )
         match level:
             case int():
-                hard_level_group = self._game.hard_level_group(self._excel.hard_level_group, level)
+                hard_level_group = self._game.hard_level_group.get((self._excel.hard_level_group, level))
             case HardLevelGroup():
                 hard_level_group = level
             case None:
@@ -236,7 +244,7 @@ class MonsterConfig(View[excel.MonsterConfig]):
     @functools.cached_property
     def __skills(self) -> list[MonsterSkillConfig]:
         return list(
-            self._game.monster_skill_config(
+            self._game.monster_skill_config.get_many(
                 skill_id for skill_id in self._excel.skill_list if skill_id not in {801201101, 801201102, 801201103}
             )
         )
@@ -269,16 +277,16 @@ class MonsterConfig(View[excel.MonsterConfig]):
     def __summons(self) -> list[MonsterConfig]:
         """召唤物"""
         dedup_summons = set[str]()
-        if len(self._game._monster_config_summoners) == 0:  # pyright: ignore[reportPrivateUsage]
+        if len(self._game.monster_config_by_summon.keys()) == 0:
             # 兼容 3.1 及之前的版本数据，这之前要不是 None 要不是 [] 空列表
-            summons = (self._game.monster_config(custom_value.val) for custom_value in self._excel.custom_values)
+            summons = (self._game.monster_config.get(custom_value.val) for custom_value in self._excel.custom_values)
             return [
                 dedup_summons.add(summon.name) or summon
                 for summon in summons
                 if summon is not None and summon.name not in dedup_summons
             ]
         assert self._excel.summon_id_list is not None
-        summons = self._game.monster_config(
+        summons = self._game.monster_config.get_many(
             summon_id
             for summon_id in self._excel.summon_id_list
             if summon_id != 101202112  # 疑似缺数据
@@ -316,7 +324,7 @@ class MonsterConfig(View[excel.MonsterConfig]):
 
     @functools.cached_property
     def __guide(self) -> MonsterGuideConfig | None:
-        return self._game.monster_guide_config(self._excel.monster_id)
+        return self._game.monster_guide_config.get(self._excel.monster_id)
 
     def guide(self) -> MonsterGuideConfig | None:
         """末日幻影 Boss 的游戏内置攻略"""
@@ -354,7 +362,7 @@ class MonsterConfig(View[excel.MonsterConfig]):
 
 
 class MonsterSkillConfig(View[excel.MonsterSkillConfig]):
-    ExcelOutput: typing.Final = excel.MonsterSkillConfig
+    Excel: typing.Final = excel.MonsterSkillConfig
 
     @functools.cached_property
     def name(self) -> str:
@@ -394,7 +402,7 @@ class MonsterSkillConfig(View[excel.MonsterSkillConfig]):
 
 
 class MonsterTemplateConfig(View[excel.MonsterTemplateConfig]):
-    ExcelOutput: typing.Final = excel.MonsterTemplateConfig
+    Excel: typing.Final = excel.MonsterTemplateConfig
 
     @property
     def id(self) -> int:
@@ -428,10 +436,8 @@ class MonsterTemplateConfig(View[excel.MonsterTemplateConfig]):
     def __group(self) -> list[MonsterTemplateConfig]:
         if self.group_id is None:
             return [self]
-        group = self._game._monster_template_group.get(self.group_id)  # pyright: ignore[reportPrivateUsage]
-        if group is None:
-            return [self]
-        return [MonsterTemplateConfig(self._game, excel) for excel in group]
+        group = self._game.monster_template_config_by_group.get(self.group_id)
+        return group if len(group) != 0 else [self]
 
     @property
     def rank(self) -> monster.Rank:
@@ -443,7 +449,7 @@ class MonsterTemplateConfig(View[excel.MonsterTemplateConfig]):
         if camp_id is None:
             # 有些 camp 可能存在 group 中的原型上
             camp_id = self.__group[0]._excel.monster_camp_id
-        return None if camp_id is None else self._game.monster_camp(camp_id)
+        return None if camp_id is None else self._game.monster_camp.get(camp_id)
 
     def camp(self) -> MonsterCamp | None:
         return None if self.__camp is None else MonsterCamp(self._game, self.__camp._excel)
@@ -459,7 +465,7 @@ class MonsterTemplateConfig(View[excel.MonsterTemplateConfig]):
     @functools.cached_property
     def __npc_monsters(self) -> list[NPCMonsterData]:
         return list(
-            self._game.npc_monster_data(
+            self._game.npc_monster_data.get_many(
                 filter(lambda id: id not in self.MISSING_NPC_MONSTER, self._excel.npc_monster_list)
             )
         )
@@ -469,7 +475,7 @@ class MonsterTemplateConfig(View[excel.MonsterTemplateConfig]):
 
 
 class NPCMonsterData(View[excel.NPCMonsterData]):
-    ExcelOutput: typing.Final = excel.NPCMonsterData
+    Excel: typing.Final = excel.NPCMonsterData
 
     @functools.cached_property
     def name(self) -> str:

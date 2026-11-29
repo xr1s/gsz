@@ -14,7 +14,7 @@ if typing.TYPE_CHECKING:
 
 
 class GridFightAugment(View[excel.GridFightAugment]):
-    ExcelOutput: typing.Final = excel.GridFightAugment
+    Excel: typing.Final = excel.GridFightAugment
 
     @functools.cached_property
     def name(self) -> str:
@@ -34,7 +34,7 @@ class GridFightAugment(View[excel.GridFightAugment]):
 
 
 class GridFightBackRoleRank(View[excel.GridFightBackRoleRank]):
-    ExcelOutput: typing.Final = excel.GridFightBackRoleRank
+    Excel: typing.Final = excel.GridFightBackRoleRank
 
     @functools.cached_property
     def name(self) -> str:
@@ -50,7 +50,7 @@ class GridFightBackRoleRank(View[excel.GridFightBackRoleRank]):
 
 
 class GridFightFrontSkill(View[excel.GridFightFrontSkill]):
-    ExcelOutput: typing.Final = excel.GridFightFrontSkill
+    Excel: typing.Final = excel.GridFightFrontSkill
 
     @functools.cached_property
     def name(self) -> str | None:
@@ -66,7 +66,7 @@ class GridFightFrontSkill(View[excel.GridFightFrontSkill]):
 
 
 class GridFightRoleBasicInfo(View[excel.GridFightRoleBasicInfo]):
-    ExcelOutput: typing.Final = excel.GridFightRoleBasicInfo
+    Excel: typing.Final = excel.GridFightRoleBasicInfo
 
     @property
     def id(self) -> int:
@@ -86,9 +86,9 @@ class GridFightRoleBasicInfo(View[excel.GridFightRoleBasicInfo]):
 
     @functools.cached_property
     def __avatar(self) -> AvatarConfig:
-        avatar = self._game.avatar_config(self._excel.avatar_id)
+        avatar = self._game.avatar_config.get(self._excel.avatar_id)
         if avatar is None:
-            avatar = self._game.avatar_config_ld(self._excel.avatar_id)
+            avatar = self._game.avatar_config_ld.get(self._excel.avatar_id)
             assert avatar is not None
         return avatar
 
@@ -99,35 +99,35 @@ class GridFightRoleBasicInfo(View[excel.GridFightRoleBasicInfo]):
 
     @functools.cached_property
     def __skill_display(self) -> tuple[GridFightRoleSkillDisplay, ...]:
-        return tuple(self._game.grid_fight_role_skill_display(self._excel.id_))
+        return tuple(self._game.grid_fight_role_skill_display.group(self._excel.id_))
 
     @functools.cached_property
     def tags(self) -> tuple[str, ...]:
         tags: set[str] = set[str]()
         for skill_display in self.__skill_display:
             for tag_name in skill_display._excel.category_tag_list:
-                tag = self._game.grid_fight_role_tag_info(tag_name)
+                tag = self._game.grid_fight_role_tag_info.get(tag_name)
                 assert tag is not None
                 tags.add(tag.desc)
         return tuple(tags)
 
     @functools.cached_property
     def __traits(self) -> tuple[GridFightTraitBasicInfo, ...]:
-        return tuple(self._game.grid_fight_trait_basic_info(self._excel.trait_list))
+        return tuple(self._game.grid_fight_trait_basic_info.get_many(self._excel.trait_list))
 
     def traits(self) -> collections.abc.Iterable[GridFightTraitBasicInfo]:
         return (GridFightTraitBasicInfo(self._game, trait._excel) for trait in self.__traits)
 
     @functools.cached_property
     def __backend_ranks(self) -> tuple[GridFightBackRoleRank, ...]:
-        return tuple(self._game.grid_fight_back_role_rank(self._excel.backend_rank_list))
+        return tuple(self._game.grid_fight_back_role_rank.get_many(self._excel.backend_rank_list))
 
     def backend_roles(self) -> collections.abc.Iterable[GridFightBackRoleRank]:
         return (GridFightBackRoleRank(self._game, trait._excel) for trait in self.__backend_ranks)
 
 
 class GridFightRoleSkillDisplay(View[excel.GridFightRoleSkillDisplay]):
-    ExcelOutput: typing.Final = excel.GridFightRoleSkillDisplay
+    Excel: typing.Final = excel.GridFightRoleSkillDisplay
 
     @functools.cached_property
     def name(self) -> str:
@@ -135,7 +135,7 @@ class GridFightRoleSkillDisplay(View[excel.GridFightRoleSkillDisplay]):
 
 
 class GridFightRoleStar(View[excel.GridFightRoleStar]):
-    ExcelOutput: typing.Final = excel.GridFightRoleStar
+    Excel: typing.Final = excel.GridFightRoleStar
 
     @property
     def star(self) -> int:
@@ -147,9 +147,11 @@ class GridFightRoleStar(View[excel.GridFightRoleStar]):
         for src_id, dst_id in zip(self._excel.skill_override_src, self._excel.skill_override_dest, strict=True):
             src_skill = None
             if src_id != 0:
-                src_skill = self._game.avatar_skill_config(src_id, 1) or self._game.avatar_skill_config_ld(src_id, 1)
+                src_skill = self._game.avatar_skill_config.get((src_id, 1)) or self._game.avatar_skill_config_ld.get(
+                    (src_id, 1)
+                )
                 assert src_skill is not None
-            dst_skill = self._game.grid_fight_front_skill(dst_id, 1)
+            dst_skill = self._game.grid_fight_front_skill.get((dst_id, 1))
             assert dst_skill is not None
             skill_pairs.append((src_skill, dst_skill))
         return skill_pairs
@@ -167,7 +169,7 @@ class GridFightRoleStar(View[excel.GridFightRoleStar]):
 
 
 class GridFightRoleTagInfo(View[excel.GridFightRoleTagInfo]):
-    ExcelOutput: typing.Final = excel.GridFightRoleTagInfo
+    Excel: typing.Final = excel.GridFightRoleTagInfo
 
     @functools.cached_property
     def desc(self) -> str:
@@ -175,7 +177,7 @@ class GridFightRoleTagInfo(View[excel.GridFightRoleTagInfo]):
 
 
 class GridFightTraitBasicInfo(View[excel.GridFightTraitBasicInfo]):
-    ExcelOutput: typing.Final = excel.GridFightTraitBasicInfo
+    Excel: typing.Final = excel.GridFightTraitBasicInfo
 
     @property
     def id(self) -> int:

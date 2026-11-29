@@ -15,7 +15,7 @@ if typing.TYPE_CHECKING:
 
 
 class FateBuff(View[excel.FateBuff]):
-    ExcelOutput: typing.Final = excel.FateBuff
+    Excel: typing.Final = excel.FateBuff
 
     @property
     def name(self) -> str:
@@ -36,7 +36,7 @@ class FateBuff(View[excel.FateBuff]):
 
     @functools.cached_property
     def __class_trait(self) -> FateTrait:
-        trait = self._game.fate_trait(self._excel.class_trait_id)
+        trait = self._game.fate_trait.get(self._excel.class_trait_id)
         assert trait is not None
         return trait
 
@@ -46,7 +46,7 @@ class FateBuff(View[excel.FateBuff]):
 
     @functools.cached_property
     def __skill_trait(self) -> FateTrait:
-        trait = self._game.fate_trait(self._excel.skill_trait_id)
+        trait = self._game.fate_trait.get(self._excel.skill_trait_id)
         assert trait is not None
         return trait
 
@@ -55,7 +55,7 @@ class FateBuff(View[excel.FateBuff]):
 
     @functools.cached_property
     def __maze_buff(self) -> tuple[MazeBuff, ...]:
-        return tuple(self._game.fate_maze_buff(self._excel.maze_buff))
+        return tuple(self._game.fate_maze_buff.group(self._excel.maze_buff))
 
     def maze_buff(self) -> collections.abc.Iterable[MazeBuff]:
         from .misc import MazeBuff
@@ -64,7 +64,7 @@ class FateBuff(View[excel.FateBuff]):
 
 
 class FateHandbookMaster(View[excel.FateHandbookMaster]):
-    ExcelOutput: typing.Final = excel.FateHandbookMaster
+    Excel: typing.Final = excel.FateHandbookMaster
 
     @property
     def strength(self) -> fate.Ability:
@@ -114,11 +114,11 @@ class FateHandbookMaster(View[excel.FateHandbookMaster]):
 
 
 class FateMaster(View[excel.FateMaster]):
-    ExcelOutput: typing.Final = excel.FateMaster
+    Excel: typing.Final = excel.FateMaster
 
     @functools.cached_property
     def __avatar(self) -> AvatarConfig:
-        avatar = self._game.avatar_config(self._excel.id_)
+        avatar = self._game.avatar_config.get(self._excel.id_)
         assert avatar is not None
         return avatar
 
@@ -129,7 +129,7 @@ class FateMaster(View[excel.FateMaster]):
 
     @functools.cached_property
     def __handbook(self) -> FateHandbookMaster:
-        handbook = self._game.fate_handbook_master(self._excel.id_)
+        handbook = self._game.fate_handbook_master.get(self._excel.id_)
         assert handbook is not None
         return handbook
 
@@ -158,7 +158,7 @@ class FateMaster(View[excel.FateMaster]):
 
 
 class FateMasterTalk(View[excel.FateMasterTalk]):
-    ExcelOutput: typing.Final = excel.FateMasterTalk
+    Excel: typing.Final = excel.FateMasterTalk
 
     @property
     def when(self) -> fate.TalkWhen:
@@ -166,7 +166,7 @@ class FateMasterTalk(View[excel.FateMasterTalk]):
 
     @functools.cached_property
     def __this_avatar(self) -> AvatarConfig:
-        avatar = self._game.avatar_config(self._excel.this_avatar_id)
+        avatar = self._game.avatar_config.get(self._excel.this_avatar_id)
         assert avatar is not None
         return avatar
 
@@ -183,7 +183,7 @@ class FateMasterTalk(View[excel.FateMasterTalk]):
     def __that_avatar(self) -> AvatarConfig | None:
         if self._excel.that_avatar_id is None:
             return None
-        avatar = self._game.avatar_config(self._excel.that_avatar_id)
+        avatar = self._game.avatar_config.get(self._excel.that_avatar_id)
         assert avatar is not None
         return avatar
 
@@ -198,7 +198,7 @@ class FateMasterTalk(View[excel.FateMasterTalk]):
 
 
 class FateReiju(View[excel.FateReiju]):
-    ExcelOutput: typing.Final = excel.FateReiju
+    Excel: typing.Final = excel.FateReiju
 
     @property
     def id(self) -> int:
@@ -234,7 +234,7 @@ class FateReiju(View[excel.FateReiju]):
 
 
 class FateTrait(View[excel.FateTrait]):
-    ExcelOutput: typing.Final = excel.FateTrait
+    Excel: typing.Final = excel.FateTrait
 
     @property
     def id(self) -> int:
@@ -266,7 +266,7 @@ class FateTrait(View[excel.FateTrait]):
 
 
 class FateTraitBuff(View[excel.FateTraitBuff]):
-    ExcelOutput: typing.Final = excel.FateTraitBuff
+    Excel: typing.Final = excel.FateTraitBuff
 
     @property
     def trait_id(self) -> int:

@@ -19,7 +19,7 @@ if typing.TYPE_CHECKING:
 
 
 class EmojiConfig(View[excel.EmojiConfig]):
-    ExcelOutput: typing.Final = excel.EmojiConfig
+    Excel: typing.Final = excel.EmojiConfig
 
     @property
     def id(self) -> int:
@@ -181,11 +181,11 @@ class EmojiConfig(View[excel.EmojiConfig]):
 
 
 class EmojiGroup(View[excel.EmojiGroup]):
-    ExcelOutput: typing.Final = excel.EmojiGroup
+    Excel: typing.Final = excel.EmojiGroup
 
 
 class MessageContactsCamp(View[excel.MessageContactsCamp]):
-    ExcelOutput: typing.Final = excel.MessageContactsCamp
+    Excel: typing.Final = excel.MessageContactsCamp
 
     @functools.cached_property
     def name(self) -> str:
@@ -193,7 +193,7 @@ class MessageContactsCamp(View[excel.MessageContactsCamp]):
 
 
 class MessageContactsConfig(View[excel.MessageContactsConfig]):
-    ExcelOutput: typing.Final = excel.MessageContactsConfig
+    Excel: typing.Final = excel.MessageContactsConfig
 
     @property
     def id(self) -> int:
@@ -210,17 +210,18 @@ class MessageContactsConfig(View[excel.MessageContactsConfig]):
     def camp(self) -> MessageContactsCamp | None:
         if self._excel.contacts_camp is None:
             return None
-        return self._game.message_contacts_camp(self._excel.contacts_camp)
+        return self._game.message_contacts_camp.get(self._excel.contacts_camp)
 
     def type(self) -> MessageContactsType | None:
         if self._excel.contacts_type is None:
             return None
-        return self._game.message_contacts_type(self._excel.contacts_type)
+        return self._game.message_contacts_type.get(self._excel.contacts_type)
 
     def sections(self) -> list[MessageSectionConfig]:
         sections = [
-            MessageSectionConfig(self._game, section)
-            for section in self._game._message_contact_sections.get(self.id, ())  # pyright: ignore[reportPrivateUsage]
+            section
+            for group in self._game.message_group_config_by_contacts.get(self.id)
+            for section in self._game.message_section_config.get_many(group.section_ids)
         ]
         sections.sort(key=lambda section: section.id)
         return sections
@@ -281,7 +282,7 @@ class MessageContactsConfig(View[excel.MessageContactsConfig]):
 
 
 class MessageContactsType(View[excel.MessageContactsType]):
-    ExcelOutput: typing.Final = excel.MessageContactsType
+    Excel: typing.Final = excel.MessageContactsType
 
     @functools.cached_property
     def name(self) -> str:
@@ -289,11 +290,19 @@ class MessageContactsType(View[excel.MessageContactsType]):
 
 
 class MessageGroupConfig(View[excel.MessageGroupConfig]):
-    ExcelOutput: typing.Final = excel.MessageGroupConfig
+    Excel: typing.Final = excel.MessageGroupConfig
+
+    @property
+    def contacts_id(self) -> int:
+        return self._excel.message_contacts_id
+
+    @property
+    def section_ids(self) -> collections.abc.Sequence[int]:
+        return self._excel.message_section_id_list
 
 
 class MessageItemConfig(View[excel.MessageItemConfig]):
-    ExcelOutput: typing.Final = excel.MessageItemConfig
+    Excel: typing.Final = excel.MessageItemConfig
 
     @property
     def id(self) -> int:
@@ -304,7 +313,7 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
         return self._excel.section_id
 
     def section(self) -> MessageSectionConfig | None:
-        return None if self._excel.section_id is None else self._game.message_section_config(self._excel.section_id)
+        return None if self._excel.section_id is None else self._game.message_section_config.get(self._excel.section_id)
 
     @functools.cached_property
     def main_text(self) -> str:
@@ -335,7 +344,7 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
         return self._game._mw_formatter  # pyright: ignore[reportPrivateUsage]
 
     def __wiki_image(self, image_id: int) -> str:
-        image = self._game.message_item_image(image_id)
+        image = self._game.message_item_image.get(image_id)
         assert image is not None
         main_text = "" if self.main_text == "" else self.__formatter.format(self.main_text) + " "
         return (
@@ -347,12 +356,12 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
     def contacts(self) -> MessageContactsConfig | None:
         if self._excel.contacts_id is None:
             return None
-        return self._game.message_contacts_config(self._excel.contacts_id)
+        return self._game.message_contacts_config.get(self._excel.contacts_id)
 
     def wiki_sticker(self) -> EmojiConfig | None:
         if self.content_id is None:
             return None
-        emoji = self._game.emoji_config(self.content_id)
+        emoji = self._game.emoji_config.get(self.content_id)
         if emoji is not None:
             return emoji
         # 1.2 版本及之前没有解包 emoji 信息，尝试一下手动组装
@@ -385,7 +394,7 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
                 text = self.__wiki_image(self.content_id)
             case message.ItemType.Link:
                 assert self.content_id is not None
-                link = self._game.message_item_link(self.content_id)
+                link = self._game.message_item_link.get(self.content_id)
                 assert link is not None
                 text = f"<!-- Link: {link.image_path} -->"
             case message.ItemType.Raid:
@@ -408,7 +417,7 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
                 )
             case message.ItemType.Video:
                 assert self.content_id is not None
-                video = self._game.message_item_video(self.content_id)
+                video = self._game.message_item_video.get(self.content_id)
                 assert video is not None
                 text = f"<!-- Video: {video.image_path} -->"
         return text
@@ -434,7 +443,7 @@ class MessageItemConfig(View[excel.MessageItemConfig]):
 
 
 class MessageItemImage(View[excel.MessageItemImage]):
-    ExcelOutput: typing.Final = excel.MessageItemImage
+    Excel: typing.Final = excel.MessageItemImage
 
     @property
     def image_path(self) -> str:
@@ -453,7 +462,7 @@ class MessageItemImage(View[excel.MessageItemImage]):
 
 
 class MessageItemLink(View[excel.MessageItemLink]):
-    ExcelOutput: typing.Final = excel.MessageItemLink
+    Excel: typing.Final = excel.MessageItemLink
 
     @property
     def image_path(self) -> str:
@@ -461,7 +470,7 @@ class MessageItemLink(View[excel.MessageItemLink]):
 
 
 class MessageItemRaidEntrance(View[excel.MessageItemRaidEntrance]):
-    ExcelOutput: typing.Final = excel.MessageItemRaidEntrance
+    Excel: typing.Final = excel.MessageItemRaidEntrance
 
     @property
     def image_path(self) -> str:
@@ -469,7 +478,7 @@ class MessageItemRaidEntrance(View[excel.MessageItemRaidEntrance]):
 
 
 class MessageItemVideo(View[excel.MessageItemVideo]):
-    ExcelOutput: typing.Final = excel.MessageItemVideo
+    Excel: typing.Final = excel.MessageItemVideo
 
     @property
     def image_path(self) -> str:
@@ -477,23 +486,24 @@ class MessageItemVideo(View[excel.MessageItemVideo]):
 
 
 class MessageSectionConfig(View[excel.MessageSectionConfig]):
-    ExcelOutput: typing.Final = excel.MessageSectionConfig
+    Excel: typing.Final = excel.MessageSectionConfig
 
     @property
     def id(self) -> int:
         return self._excel.id
 
     def contacts(self) -> MessageContactsConfig:
-        return MessageContactsConfig(self._game, self._game._message_section_contacts[self.id])  # pyright: ignore[reportPrivateUsage]
+        group = self._game.message_group_config_by_section.first(self.id)
+        assert group is not None
+        return self._game.message_contacts_config[group.contacts_id]
 
     def main_mission(self) -> MainMission | None:
         if self._excel.main_mission_link is None:
             return None
-        return self._game.main_mission(self._excel.main_mission_link)
+        return self._game.main_mission.get(self._excel.main_mission_link)
 
     def items(self) -> list[MessageItemConfig]:
-        items = self._game._message_section_config_items.get(self.id, ())  # pyright: ignore[reportPrivateUsage]
-        return [MessageItemConfig(self._game, item) for item in items]
+        return self._game.message_item_config_by_section.get(self.id)
 
     @property
     def __formatter(self) -> Formatter:
@@ -521,7 +531,7 @@ class MessageSectionConfig(View[excel.MessageSectionConfig]):
 
 
 class LimaoNewsUser(View[excel.LimaoNewsUser]):
-    ExcelOutput: typing.Final = excel.LimaoNewsUser
+    Excel: typing.Final = excel.LimaoNewsUser
 
     @property
     def id(self) -> int:
@@ -537,7 +547,7 @@ class LimaoNewsUser(View[excel.LimaoNewsUser]):
 
 
 class LimaoNewsMessageItem(View[excel.LimaoNewsMessageItem]):
-    ExcelOutput: typing.Final = excel.LimaoNewsMessageItem
+    Excel: typing.Final = excel.LimaoNewsMessageItem
 
     @property
     def id(self) -> int:
@@ -564,10 +574,10 @@ class LimaoNewsMessageItem(View[excel.LimaoNewsMessageItem]):
         return tuple(self._excel.next_item_id_list)
 
     def user(self) -> LimaoNewsUser | None:
-        return None if self._excel.user_id is None else self._game.limao_news_user(self._excel.user_id)
+        return None if self._excel.user_id is None else self._game.limao_news_user.get(self._excel.user_id)
 
     def wiki_sticker(self) -> EmojiConfig | None:
-        return None if self._excel.emoji_id is None else self._game.emoji_config(self._excel.emoji_id)
+        return None if self._excel.emoji_id is None else self._game.emoji_config.get(self._excel.emoji_id)
 
     @property
     def __formatter(self) -> Formatter:
@@ -615,7 +625,7 @@ class LimaoNewsMessageItem(View[excel.LimaoNewsMessageItem]):
 
 
 class LimaoNewsMessage(View[excel.LimaoNewsMessage]):
-    ExcelOutput: typing.Final = excel.LimaoNewsMessage
+    Excel: typing.Final = excel.LimaoNewsMessage
 
     CONTACTS_ID: typing.Final = 210
     """游戏内这些聊天显示在「AAA《狸狸周刊》需求批发」群聊中"""
@@ -625,7 +635,7 @@ class LimaoNewsMessage(View[excel.LimaoNewsMessage]):
         return self._excel.id
 
     def contacts(self) -> MessageContactsConfig:
-        contacts = self._game.message_contacts_config(self.CONTACTS_ID)
+        contacts = self._game.message_contacts_config.get(self.CONTACTS_ID)
         assert contacts is not None
         return contacts
 
@@ -637,7 +647,7 @@ class LimaoNewsMessage(View[excel.LimaoNewsMessage]):
             item_id = pending.pop()
             if item_id in items:
                 continue
-            item = self._game.limao_news_message_item(item_id)
+            item = self._game.limao_news_message_item.get(item_id)
             assert item is not None
             items[item_id] = item
             pending.extend(item.next_ids)

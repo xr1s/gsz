@@ -14,7 +14,7 @@ if typing.TYPE_CHECKING:
 
 
 class MonsterDifficultyGuide(View[excel.MonsterDifficultyGuide]):
-    ExcelOutput: typing.Final = excel.MonsterDifficultyGuide
+    Excel: typing.Final = excel.MonsterDifficultyGuide
 
     @functools.cached_property
     def description(self) -> str:
@@ -26,7 +26,7 @@ class MonsterDifficultyGuide(View[excel.MonsterDifficultyGuide]):
 
 
 class MonsterGuideConfig(View[excel.MonsterGuideConfig]):
-    ExcelOutput: typing.Final = excel.MonsterGuideConfig
+    Excel: typing.Final = excel.MonsterGuideConfig
 
     @property
     def id(self) -> int:
@@ -34,35 +34,35 @@ class MonsterGuideConfig(View[excel.MonsterGuideConfig]):
 
     @functools.cached_property
     def __difficulties(self) -> list[MonsterDifficultyGuide]:
-        return list(self._game.monster_difficulty_guide(self._excel.difficulty_guide_list))
+        return list(self._game.monster_difficulty_guide.get_many(self._excel.difficulty_guide_list))
 
     def difficulties(self) -> collections.abc.Iterable[MonsterDifficultyGuide]:
         return (MonsterDifficultyGuide(self._game, difficulty._excel) for difficulty in self.__difficulties)
 
     @functools.cached_property
     def __texts(self) -> list[MonsterTextGuide]:
-        return list(self._game.monster_text_guide(self._excel.text_guide_list))
+        return list(self._game.monster_text_guide.get_many(self._excel.text_guide_list))
 
     def texts(self) -> collections.abc.Iterable[MonsterTextGuide]:
         return (MonsterTextGuide(self._game, text._excel) for text in self.__texts)
 
     @functools.cached_property
     def __tags(self) -> list[MonsterGuideTag]:
-        return list(self._game.monster_guide_tag(self._excel.tag_list))
+        return list(self._game.monster_guide_tag.get_many(self._excel.tag_list))
 
     def tags(self) -> collections.abc.Iterable[MonsterGuideTag]:
         return (MonsterGuideTag(self._game, tag._excel) for tag in self.__tags)
 
     @functools.cached_property
     def __phases(self) -> list[MonsterGuidePhase]:
-        return list(self._game.monster_guide_phase(self._excel.phase_list))
+        return list(self._game.monster_guide_phase.get_many(self._excel.phase_list))
 
     def phases(self) -> collections.abc.Iterable[MonsterGuidePhase]:
         return (MonsterGuidePhase(self._game, phase._excel) for phase in self.__phases)
 
 
 class MonsterGuidePhase(View[excel.MonsterGuidePhase]):
-    ExcelOutput: typing.Final = excel.MonsterGuidePhase
+    Excel: typing.Final = excel.MonsterGuidePhase
 
     @functools.cached_property
     def name(self) -> str:
@@ -74,14 +74,14 @@ class MonsterGuidePhase(View[excel.MonsterGuidePhase]):
 
     @functools.cached_property
     def __skills(self) -> list[MonsterGuideSkill]:
-        return list(self._game.monster_guide_skill(self._excel.skill_list))
+        return list(self._game.monster_guide_skill.get_many(self._excel.skill_list))
 
     def skills(self) -> collections.abc.Iterable[MonsterGuideSkill]:
         return (MonsterGuideSkill(self._game, skill._excel) for skill in self.__skills)
 
 
 class MonsterGuideSkill(View[excel.MonsterGuideSkill]):
-    ExcelOutput: typing.Final = excel.MonsterGuideSkill
+    Excel: typing.Final = excel.MonsterGuideSkill
 
     @functools.cached_property
     def name(self) -> str:
@@ -89,14 +89,14 @@ class MonsterGuideSkill(View[excel.MonsterGuideSkill]):
 
     @functools.cached_property
     def __texts(self) -> list[MonsterGuideSkillText]:
-        return list(self._game.monster_guide_skill_text(self._excel.skill_text_id_list))
+        return list(self._game.monster_guide_skill_text.get_many(self._excel.skill_text_id_list))
 
     def texts(self) -> collections.abc.Iterable[MonsterGuideSkillText]:
         return (MonsterGuideSkillText(self._game, text._excel) for text in self.__texts)
 
 
 class MonsterGuideSkillText(View[excel.MonsterGuideSkillText]):
-    ExcelOutput: typing.Final = excel.MonsterGuideSkillText
+    Excel: typing.Final = excel.MonsterGuideSkillText
 
     @functools.cached_property
     def description(self) -> str:
@@ -108,7 +108,7 @@ class MonsterGuideSkillText(View[excel.MonsterGuideSkillText]):
 
 
 class MonsterGuideTag(View[excel.MonsterGuideTag]):
-    ExcelOutput: typing.Final = excel.MonsterGuideTag
+    Excel: typing.Final = excel.MonsterGuideTag
 
     @functools.cached_property
     def name(self) -> str:
@@ -132,7 +132,7 @@ class MonsterGuideTag(View[excel.MonsterGuideTag]):
     def __skill(self) -> MonsterSkillConfig | None:
         if self._excel.skill_id is None:
             return None
-        skill = self._game.monster_skill_config(self._excel.skill_id)
+        skill = self._game.monster_skill_config.get(self._excel.skill_id)
         assert skill is not None
         return skill
 
@@ -143,7 +143,7 @@ class MonsterGuideTag(View[excel.MonsterGuideTag]):
 
     @functools.cached_property
     def __effects(self) -> list[ExtraEffectConfig]:
-        return list(self._game.extra_effect_config(self._excel.effect_id))
+        return self._game.extra_effect_config.get_many(self._excel.effect_id)
 
     def effects(self) -> collections.abc.Iterable[ExtraEffectConfig]:
         from .misc import ExtraEffectConfig
@@ -152,7 +152,7 @@ class MonsterGuideTag(View[excel.MonsterGuideTag]):
 
 
 class MonsterTextGuide(View[excel.MonsterTextGuide]):
-    ExcelOutput: typing.Final = excel.MonsterTextGuide
+    Excel: typing.Final = excel.MonsterTextGuide
 
     @functools.cached_property
     def description(self) -> str:

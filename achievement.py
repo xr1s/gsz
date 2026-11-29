@@ -69,9 +69,9 @@ def parse_arguments():
     game = gsz.sr.GameData(arguments.base)
     series: gsz.sr.view.AchievementSeries | None = None
     if arguments.series is not None:
-        series = next((series for series in game.achievement_series() if series.title == arguments.series), None)
+        series = next((series for series in game.achievement_series.all() if series.title == arguments.series), None)
         if series is None:
-            series_names = tuple(series.title for series in game.achievement_series())
+            series_names = tuple(series.title for series in game.achievement_series.all())
             sys.exit(f"不存在成就系列：{series}，可能的成就系列为：{'、'.join(series_names)}")
     return Arguments(game=game, e_hkrpg_token=e_hkrpg_token, series=series)
 
@@ -112,7 +112,7 @@ def assemble_wikitext(
     titles: list[str] = []
     descs: list[str] = []
     hide_descs: list[str] = []
-    subs = list(game.achievement_data(sub_achievement_map[achievement.id]))
+    subs = game.achievement_data.get_many(sub_achievement_map[achievement.id])
     subs.sort(key=lambda achv: -achv.priority)
     for sub in subs:
         title, desc, hide_desc = achievement_title_descs(sub, formatter)
@@ -162,7 +162,7 @@ def main():
         achv.id: tuple(sub.id for sub in itertools.chain((achv,), achv.sub_achievements))
         for achv in cultivate_achievement(arguments.e_hkrpg_token)
     }
-    achievements = list(arguments.game.achievement_data())
+    achievements = list(arguments.game.achievement_data.all())
     # 用于 BWIKI 主键（成就名）冲突提示
     achievements_titles: dict[str, AchievementData] = {
         achievement.title: achievement for achievement in reversed(achievements)
@@ -171,9 +171,9 @@ def main():
         achievements = [achievement for achievement in achievements if achievement.series_id == arguments.series.id]
     achievements.sort(key=lambda achievement: -achievement.priority)
     # 用于判断成就是否必要特定角色和敌人
-    avatars = tuple(itertools.chain(arguments.game.avatar_config(), arguments.game.avatar_config_ld()))
+    avatars = tuple(itertools.chain(arguments.game.avatar_config.all(), arguments.game.avatar_config_ld.all()))
     monster_name_dedup = set[str]()
-    monster_prototypes = [monster.prototype() for monster in arguments.game.monster_config()]
+    monster_prototypes = [monster.prototype() for monster in arguments.game.monster_config.all()]
     monsters = tuple(
         monster_name_dedup.add(prototype.name) or prototype
         for prototype in monster_prototypes

@@ -60,16 +60,18 @@ class Dialogue(wiki.Dialogue):
             return []
         options: list[Option] = []
         for opt in self.__opt.option_list:
-            option = self._game.rogue_dialogue_option_display(opt.display_id)
+            option = self._game.rogue_dialogue_option_display.get(opt.display_id)
             assert option is not None
             special = (
-                None if opt.special_option_id is None else self._game.rogue_event_special_option(opt.special_option_id)
+                None
+                if opt.special_option_id is None
+                else self._game.rogue_event_special_option.get(opt.special_option_id)
             )
             desc_value: list[int | str] = []
             dynamic: list[RogueDialogueDynamicDisplay] = []
             if opt.dynamic_map is not None and len(opt.dynamic_map) != 0:
                 dynamic_ids = [dynamic.display_id for dynamic in opt.dynamic_map.values()]
-                dynamic = list(self._game.rogue_dialogue_dynamic_display(dynamic_ids))
+                dynamic = list(self._game.rogue_dialogue_dynamic_display.get_many(dynamic_ids))
                 desc_value.append("、".join(dyn.content for dyn in dynamic))
             if opt.desc_value is not None:
                 if len(desc_value) != 1:  # desc_value 传入作为 #2
@@ -212,7 +214,7 @@ class Dialogue(wiki.Dialogue):
                         print()
                     else:
                         assert option.talk_sentence_id is not None
-                        talk = self._game.talk_sentence_config(option.talk_sentence_id)
+                        talk = self._game.talk_sentence_config.get(option.talk_sentence_id)
                         assert talk is not None
                         print("   ", f"{talk.name}| {talk.text}")
                 if task.is_(model.task.TriggerCustomString | model.task.TriggerCustomStringOnDialogEnd):

@@ -21,9 +21,7 @@ class Act(Dialogue):
     def __init__(self, game: GameData, act: pathlib.Path | model.Act):
         self._game: GameData = game
         self._act: model.Act = (
-            act
-            if isinstance(act, model.Act)
-            else model.Act.model_validate_json(game.base.joinpath(act).read_bytes())
+            act if isinstance(act, model.Act) else model.Act.model_validate_json(game.base.joinpath(act).read_bytes())
         )
 
     @functools.cached_property

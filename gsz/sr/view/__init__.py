@@ -12,7 +12,6 @@ from .avatar import (
     StoryAtlas,
     VoiceAtlas,
 )
-from .base import IView
 from .book import BookDisplayType, BookSeriesConfig, BookSeriesWorld, LocalbookConfig
 from .challenge import (
     ChallengeBossGroupExtra,
@@ -307,5 +306,4 @@ __all__ = (
     "TutorialGuideData",
     "TutorialGuideGroup",
     # Interface
-    "IView",
 )

@@ -17,7 +17,7 @@ if typing.TYPE_CHECKING:
 class ItemConfig(View[excel.ItemConfig]):
     """道具"""
 
-    ExcelOutput: typing.Final = excel.ItemConfig
+    Excel: typing.Final = excel.ItemConfig
 
     @property
     def id(self) -> int:
@@ -73,7 +73,7 @@ class ItemConfig(View[excel.ItemConfig]):
     def __purpose(self) -> ItemPurpose | None:
         if self._excel.purpose_type is None:
             return None
-        purpose = self._game.item_purpose(self._excel.purpose_type)
+        purpose = self._game.item_purpose.get(self._excel.purpose_type)
         assert purpose is not None
         return purpose
 
@@ -82,21 +82,21 @@ class ItemConfig(View[excel.ItemConfig]):
 
     @functools.cached_property
     def __use_data(self) -> ItemUseData | None:
-        return self._game.item_use_data(self._excel.id)
+        return self._game.item_use_data.get(self._excel.id)
 
     def use_data(self) -> ItemUseData | None:
         return None if self.__use_data is None else ItemUseData(self._game, self.__use_data._excel)
 
     @functools.cached_property
     def __cure_info_data(self) -> ItemCureInfoData | None:
-        return self._game.item_cure_info_data(self._excel.id)
+        return self._game.item_cure_info_data.get(self._excel.id)
 
     def cure_info_data(self) -> ItemCureInfoData | None:
         return None if self.__cure_info_data is None else ItemCureInfoData(self._game, self.__cure_info_data._excel)
 
 
 class ItemCureInfoData(View[excel.ItemCureInfoData]):
-    ExcelOutput: typing.Final = excel.ItemCureInfoData
+    Excel: typing.Final = excel.ItemCureInfoData
 
     @functools.cached_property
     def title(self) -> str:
@@ -123,7 +123,7 @@ class ItemCureInfoData(View[excel.ItemCureInfoData]):
 
 
 class ItemPurpose(View[excel.ItemPurpose]):
-    ExcelOutput: typing.Final = excel.ItemPurpose
+    Excel: typing.Final = excel.ItemPurpose
 
     @property
     def id(self) -> int:
@@ -135,11 +135,11 @@ class ItemPurpose(View[excel.ItemPurpose]):
 
 
 class ItemUseData(View[excel.ItemUseData]):
-    ExcelOutput: typing.Final = excel.ItemUseData
+    Excel: typing.Final = excel.ItemUseData
 
     @functools.cached_property
     def __rewards(self) -> list[RewardData]:
-        return list(self._game.reward_data(self._excel.use_param))
+        return self._game.reward_data.get_many(self._excel.use_param)
 
     def rewards(self) -> collections.abc.Iterable[RewardData]:
         from .misc import RewardData

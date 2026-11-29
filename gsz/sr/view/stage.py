@@ -14,7 +14,7 @@ if typing.TYPE_CHECKING:
 
 
 class StageConfig(View[excel.StageConfig]):
-    ExcelOutput: typing.Final = excel.StageConfig
+    Excel: typing.Final = excel.StageConfig
 
     @functools.cached_property
     def name(self) -> str:
@@ -33,7 +33,7 @@ class StageConfig(View[excel.StageConfig]):
                 wave = [monster_list[1], monster_list[2], monster_list[0]]
             elif len(monster_list) == 4:
                 wave = [monster_list[2], monster_list[3], monster_list[0], monster_list[1]]
-            monster_lists.append(list(self._game.monster_config(wave)))
+            monster_lists.append(self._game.monster_config.get_many(wave))
         return monster_lists
 
     def monster_lists(self) -> list[list[MonsterConfig]]:
@@ -52,7 +52,7 @@ class StageConfig(View[excel.StageConfig]):
         )
         if stage_infinite_group_id in (None, 30023012):  # 缺数据
             return None
-        stage_infinite_group = self._game.stage_infinite_group(stage_infinite_group_id)
+        stage_infinite_group = self._game.stage_infinite_group.get(stage_infinite_group_id)
         assert stage_infinite_group is not None
         return stage_infinite_group
 
@@ -65,7 +65,7 @@ class StageConfig(View[excel.StageConfig]):
 
     @functools.cached_property
     def __hard_level_group(self) -> HardLevelGroup:
-        hard_level_group = self._game.hard_level_group(self._excel.hard_level_group, self._excel.level)
+        hard_level_group = self._game.hard_level_group.get((self._excel.hard_level_group, self._excel.level))
         assert hard_level_group is not None
         return hard_level_group
 
@@ -76,11 +76,11 @@ class StageConfig(View[excel.StageConfig]):
 
 
 class StageInfiniteGroup(View[excel.StageInfiniteGroup]):
-    ExcelOutput: typing.Final = excel.StageInfiniteGroup
+    Excel: typing.Final = excel.StageInfiniteGroup
 
     @functools.cached_property
     def __waves(self) -> list[StageInfiniteWaveConfig]:
-        return list(self._game.stage_infinite_wave_config(self._excel.wave_id_list))
+        return list(self._game.stage_infinite_wave_config.get_many(self._excel.wave_id_list))
 
     def waves(self) -> collections.abc.Iterable[StageInfiniteWaveConfig]:
         return (StageInfiniteWaveConfig(self._game, wave._excel) for wave in self.__waves)
@@ -93,13 +93,13 @@ class StageInfiniteGroup(View[excel.StageInfiniteGroup]):
 
 
 class StageInfiniteMonsterGroup(View[excel.StageInfiniteMonsterGroup]):
-    ExcelOutput: typing.Final = excel.StageInfiniteMonsterGroup
+    Excel: typing.Final = excel.StageInfiniteMonsterGroup
 
     @functools.cached_property
     def __elite_group(self) -> EliteGroup | None:
         if self._excel.elite_group is None:
             return None
-        elite_group = self._game.elite_group(self._excel.elite_group)
+        elite_group = self._game.elite_group.get(self._excel.elite_group)
         assert elite_group is not None
         return elite_group
 
@@ -111,7 +111,7 @@ class StageInfiniteMonsterGroup(View[excel.StageInfiniteMonsterGroup]):
     @functools.cached_property
     def __monsters(self) -> list[MonsterConfig]:
         return list(
-            self._game.monster_config(
+            self._game.monster_config.get_many(
                 filter(lambda monster_id: monster_id not in (0, 300205001), self._excel.monster_list)
             )
         )
@@ -123,7 +123,7 @@ class StageInfiniteMonsterGroup(View[excel.StageInfiniteMonsterGroup]):
 
 
 class StageInfiniteWaveConfig(View[excel.StageInfiniteWaveConfig]):
-    ExcelOutput: typing.Final = excel.StageInfiniteWaveConfig
+    Excel: typing.Final = excel.StageInfiniteWaveConfig
 
     @property
     def max_teammate_count(self) -> int:
@@ -132,7 +132,7 @@ class StageInfiniteWaveConfig(View[excel.StageInfiniteWaveConfig]):
 
     @functools.cached_property
     def __monster_groups(self) -> list[StageInfiniteMonsterGroup]:
-        return list(self._game.stage_infinite_monster_group(self._excel.monster_group_id_list))
+        return list(self._game.stage_infinite_monster_group.get_many(self._excel.monster_group_id_list))
 
     def monster_groups(self) -> collections.abc.Iterable[StageInfiniteMonsterGroup]:
         return (StageInfiniteMonsterGroup(self._game, monster_group._excel) for monster_group in self.__monster_groups)

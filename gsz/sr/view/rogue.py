@@ -18,7 +18,7 @@ if typing.TYPE_CHECKING:
 
 
 class RogueBonus(View[excel.RogueBonus]):
-    ExcelOutput: typing.Final = excel.RogueBonus
+    Excel: typing.Final = excel.RogueBonus
 
     @functools.cached_property
     def title(self) -> str:
@@ -34,7 +34,7 @@ class RogueBonus(View[excel.RogueBonus]):
 
 
 class RogueBuff(View[excel.RogueBuff]):
-    ExcelOutput: typing.Final = excel.RogueBuff
+    Excel: typing.Final = excel.RogueBuff
 
     @property
     def name(self) -> str:
@@ -64,8 +64,8 @@ class RogueBuff(View[excel.RogueBuff]):
     def __maze_buff(self) -> MazeBuff:
         maze_buff = (
             None
-            or self._game.rogue_maze_buff(self._excel.maze_buff_id, self._excel.maze_buff_level)
-            or self._game.maze_buff(self._excel.maze_buff_id, self._excel.maze_buff_level)
+            or self._game.rogue_maze_buff.get((self._excel.maze_buff_id, self._excel.maze_buff_level))
+            or self._game.maze_buff.get((self._excel.maze_buff_id, self._excel.maze_buff_level))
         )
         assert maze_buff is not None
         return maze_buff
@@ -77,10 +77,7 @@ class RogueBuff(View[excel.RogueBuff]):
 
     @functools.cached_property
     def __rogue_buff_group(self) -> list[RogueBuffGroup]:
-        groups = self._game._rogue_buff_tag_groups.get(self.tag)  # pyright: ignore[reportPrivateUsage]
-        if groups is None:
-            return []
-        return [RogueBuffGroup(self._game, group) for group in groups]
+        return self._game.rogue_buff_group_by_drop.get(self.tag)
 
     @functools.cached_property
     def __tag_drops(self) -> list[RogueBuff]:
@@ -92,7 +89,7 @@ class RogueBuff(View[excel.RogueBuff]):
 
     @functools.cached_property
     def __rogue_buff_type(self) -> RogueBuffType:
-        typ = self._game.rogue_buff_type(self._excel.rogue_buff_type)
+        typ = self._game.rogue_buff_type.get(self._excel.rogue_buff_type)
         assert typ is not None
         return typ
 
@@ -101,7 +98,7 @@ class RogueBuff(View[excel.RogueBuff]):
 
     @functools.cached_property
     def __rogue_tourn_buffs(self) -> list[RogueTournBuff]:
-        return list(self._game.rogue_tourn_buff_name(self.name))
+        return list(self._game.rogue_tourn_buff_by_name.get(self.name))
 
     def tourn_buffs(self) -> collections.abc.Iterable[RogueTournBuff]:
         from .rogue_tourn import RogueTournBuff
@@ -128,7 +125,7 @@ class RogueBuff(View[excel.RogueBuff]):
             return None
         if self._excel.maze_buff_level == 2:
             return self
-        return self._game.rogue_buff(self._excel.maze_buff_id, 2)
+        return self._game.rogue_buff.get((self._excel.maze_buff_id, 2))
 
     def upgrade(self) -> RogueBuff | None:
         return None if self.__upgrade is None else RogueBuff(self._game, self.__upgrade._excel)
@@ -137,7 +134,7 @@ class RogueBuff(View[excel.RogueBuff]):
     def __degrade(self) -> RogueBuff:
         if self._excel.maze_buff_level == 1:
             return self
-        buff = self._game.rogue_buff(self._excel.maze_buff_id, 1)
+        buff = self._game.rogue_buff.get((self._excel.maze_buff_id, 1))
         assert buff is not None
         return buff
 
@@ -184,7 +181,7 @@ class RogueBuff(View[excel.RogueBuff]):
 
 
 class RogueBuffGroup(View[excel.RogueBuffGroup]):
-    ExcelOutput: typing.Final = excel.RogueBuffGroup
+    Excel: typing.Final = excel.RogueBuffGroup
 
     @property
     def id(self) -> int:
@@ -198,10 +195,10 @@ class RogueBuffGroup(View[excel.RogueBuffGroup]):
     def __drops(self) -> list[RogueBuff]:
         members: list[RogueBuff] = []
         for member_tag in self.rogue_buff_drop:
-            buff = self._game._rogue_buff_tag_buff.get(member_tag)  # pyright: ignore[reportPrivateUsage]
+            buff = self._game.rogue_buff_by_tag.first(member_tag)
             if buff is None:
                 continue
-            members.append(RogueBuff(self._game, buff))
+            members.append(buff)
         return members
 
     def drops(self) -> collections.abc.Iterable[RogueBuff]:
@@ -209,7 +206,7 @@ class RogueBuffGroup(View[excel.RogueBuffGroup]):
 
 
 class RogueBuffType(View[excel.RogueBuffType]):
-    ExcelOutput: typing.Final = excel.RogueBuffType
+    Excel: typing.Final = excel.RogueBuffType
 
     @functools.cached_property
     def text(self) -> str:
@@ -227,7 +224,7 @@ class RogueBuffType(View[excel.RogueBuffType]):
 
 
 class RogueDialogueDynamicDisplay(View[excel.RogueDialogueDynamicDisplay]):
-    ExcelOutput: typing.Final = excel.RogueDialogueDynamicDisplay
+    Excel: typing.Final = excel.RogueDialogueDynamicDisplay
 
     @functools.cached_property
     def content(self) -> str:
@@ -235,7 +232,7 @@ class RogueDialogueDynamicDisplay(View[excel.RogueDialogueDynamicDisplay]):
 
 
 class RogueDialogueOptionDisplay(View[excel.RogueDialogueOptionDisplay]):
-    ExcelOutput: typing.Final = excel.RogueDialogueOptionDisplay
+    Excel: typing.Final = excel.RogueDialogueOptionDisplay
 
     @functools.cached_property
     def title(self) -> str:
@@ -251,7 +248,7 @@ class RogueDialogueOptionDisplay(View[excel.RogueDialogueOptionDisplay]):
 
 
 class RogueEventSpecialOption(View[excel.RogueEventSpecialOption]):
-    ExcelOutput: typing.Final = excel.RogueEventSpecialOption
+    Excel: typing.Final = excel.RogueEventSpecialOption
 
     @property
     def wiki_name(self) -> str:
@@ -287,7 +284,7 @@ class RogueEventSpecialOption(View[excel.RogueEventSpecialOption]):
 
 
 class RogueHandBookEvent(View[excel.RogueHandBookEvent]):
-    ExcelOutput: typing.Final = excel.RogueHandBookEvent
+    Excel: typing.Final = excel.RogueHandBookEvent
 
     @property
     def name(self) -> str:
@@ -303,7 +300,7 @@ class RogueHandBookEvent(View[excel.RogueHandBookEvent]):
 
     @functools.cached_property
     def __types(self) -> list[RogueHandBookEventType]:
-        return list(self._game.rogue_hand_book_event_type(self._excel.event_type_list))
+        return list(self._game.rogue_hand_book_event_type.get_many(self._excel.event_type_list))
 
     def types(self) -> collections.abc.Iterable[RogueHandBookEventType]:
         return (RogueHandBookEventType(self._game, typ._excel) for typ in self.__types)
@@ -312,9 +309,9 @@ class RogueHandBookEvent(View[excel.RogueHandBookEvent]):
     def __npcs(self) -> list[RogueNPC]:
         npcs: list[RogueNPC] = []
         for npc_progress_id in self._excel.unlock_npc_progress_id_list:
-            npc = self._game.rogue_npc(npc_progress_id.unlock_npc_id)
+            npc = self._game.rogue_npc.get(npc_progress_id.unlock_npc_id)
             if npc is None:
-                npc = self._game.rogue_magic_npc(npc_progress_id.unlock_npc_id)
+                npc = self._game.rogue_magic_npc.get(npc_progress_id.unlock_npc_id)
             assert npc is not None
             npcs.append(npc)
         return npcs
@@ -339,7 +336,7 @@ class RogueHandBookEvent(View[excel.RogueHandBookEvent]):
 
     @functools.cached_property
     def __reward(self) -> RewardData:
-        reward = self._game.reward_data(self._excel.event_reward)
+        reward = self._game.reward_data.get(self._excel.event_reward)
         assert reward is not None
         return reward
 
@@ -350,7 +347,7 @@ class RogueHandBookEvent(View[excel.RogueHandBookEvent]):
 
 
 class RogueHandBookEventType(View[excel.RogueHandBookEventType]):
-    ExcelOutput: typing.Final = excel.RogueHandBookEventType
+    Excel: typing.Final = excel.RogueHandBookEventType
 
     @functools.cached_property
     def title(self) -> str:
@@ -358,7 +355,7 @@ class RogueHandBookEventType(View[excel.RogueHandBookEventType]):
 
 
 class RogueHandbookMiracle(View[excel.RogueHandbookMiracle]):
-    ExcelOutput: typing.Final = excel.RogueHandbookMiracle
+    Excel: typing.Final = excel.RogueHandbookMiracle
 
     @property
     def name(self) -> str:
@@ -402,13 +399,13 @@ class RogueHandbookMiracle(View[excel.RogueHandbookMiracle]):
 
     @functools.cached_property
     def __rogue_handbook_miracle_type(self) -> list[RogueHandbookMiracleType]:
-        return list(self._game.rogue_handbook_miracle_type(self._excel.miracle_type_list))
+        return list(self._game.rogue_handbook_miracle_type.get_many(self._excel.miracle_type_list))
 
     @functools.cached_property
     def __rogue_magic_miracle(self) -> RogueMiracle | None:
         if self._excel.miracle_id_for_effect_display is None:
             return None
-        miracle = self._game.rogue_magic_miracle(self._excel.miracle_id_for_effect_display)
+        miracle = self._game.rogue_magic_miracle.get(self._excel.miracle_id_for_effect_display)
         assert miracle is not None
         return miracle
 
@@ -418,9 +415,9 @@ class RogueHandbookMiracle(View[excel.RogueHandbookMiracle]):
     @functools.cached_property
     def __rogue_miracle_display(self) -> RogueMiracleDisplay | None:
         # 不可知域 2.7 ~ 3.0 版本的奇物都没有正确的 RogueMiracleDisplay，索引到 RogueTournMiracleDisplay 去了
-        display = self._game.rogue_miracle_display(self._excel.miracle_display_id)
+        display = self._game.rogue_miracle_display.get(self._excel.miracle_display_id)
         if display is None:
-            display = self._game.rogue_tourn_miracle_display(self._excel.miracle_display_id)
+            display = self._game.rogue_tourn_miracle_display.get(self._excel.miracle_display_id)
         assert display is not None
         return display
 
@@ -428,16 +425,13 @@ class RogueHandbookMiracle(View[excel.RogueHandbookMiracle]):
     def __rogue_miracle_effect_display(self) -> RogueMiracleEffectDisplay | None:
         if self._excel.miracle_effect_display_id is None:
             return None
-        display = self._game.rogue_miracle_effect_display(self._excel.miracle_effect_display_id)
+        display = self._game.rogue_miracle_effect_display.get(self._excel.miracle_effect_display_id)
         assert display is not None
         return display
 
     @functools.cached_property
     def __rogue_miracles(self) -> list[RogueMiracle]:
-        miracles = self._game._rogue_handbook_miracle_miracles.get(self._excel.id)  # pyright: ignore[reportPrivateUsage]
-        if miracles is None:
-            return []
-        return [RogueMiracle(self._game, miracle) for miracle in miracles]
+        return self._game.rogue_miracle_by_handbook.get(self._excel.id)
 
     def rogue_miracles(self) -> collections.abc.Iterable[RogueMiracle]:
         return (RogueMiracle(self._game, miracle._excel) for miracle in self.__rogue_miracles)
@@ -446,14 +440,14 @@ class RogueHandbookMiracle(View[excel.RogueHandbookMiracle]):
     def __rogue_tourn_handbook_miracle(self) -> RogueTournHandbookMiracle | None:
         handbook = [
             handbook
-            for handbook in self._game.rogue_tourn_handbook_miracle_name(self.name)
+            for handbook in self._game.rogue_tourn_handbook_miracle_by_name.get(self.name)
             if len(list(handbook.tourn_miracles())) != 0
         ]
         return None if len(handbook) == 0 else handbook[-1]
 
     @functools.cached_property
     def __same_name_rogue_tourn_miracles(self) -> list[RogueTournMiracle]:
-        return self._game.rogue_tourn_miracle_name(self.name)
+        return self._game.rogue_tourn_miracle_by_name.get(self.name)
 
     def wiki(self) -> str:
         modes = ["模拟宇宙"] if len(self.__same_name_rogue_tourn_miracles) == 0 else ["模拟宇宙", "差分宇宙"]
@@ -471,7 +465,7 @@ class RogueHandbookMiracle(View[excel.RogueHandbookMiracle]):
 
 
 class RogueHandbookMiracleType(View[excel.RogueHandbookMiracleType]):
-    ExcelOutput: typing.Final = excel.RogueHandbookMiracleType
+    Excel: typing.Final = excel.RogueHandbookMiracleType
 
     @functools.cached_property
     def title(self) -> str:
@@ -479,7 +473,11 @@ class RogueHandbookMiracleType(View[excel.RogueHandbookMiracleType]):
 
 
 class RogueMiracle(View[excel.RogueMiracle]):
-    ExcelOutput: typing.Final = excel.RogueMiracle
+    Excel: typing.Final = excel.RogueMiracle
+
+    @property
+    def handbook_miracle_id(self) -> int | None:
+        return self._excel.unlock_handbook_miracle_id
 
     @functools.cached_property
     def name(self) -> str:
@@ -529,7 +527,7 @@ class RogueMiracle(View[excel.RogueMiracle]):
 
     @functools.cached_property
     def __same_name_rogue_miracles(self) -> list[RogueMiracle]:
-        return self._game.rogue_miracle_name(self.name)
+        return self._game.rogue_miracle_by_name.get(self.name)
 
     def same_name_rogue_miracles(self) -> collections.abc.Iterable[RogueMiracle]:
         """同名模拟宇宙奇物"""
@@ -537,7 +535,7 @@ class RogueMiracle(View[excel.RogueMiracle]):
 
     @functools.cached_property
     def __same_name_tourn_miracles(self) -> list[RogueTournMiracle]:
-        return self._game.rogue_tourn_miracle_name(self.name)
+        return self._game.rogue_tourn_miracle_by_name.get(self.name)
 
     def same_name_tourn_miracles(self) -> collections.abc.Iterable[RogueTournMiracle]:
         """同名模拟宇宙奇物"""
@@ -566,9 +564,9 @@ class RogueMiracle(View[excel.RogueMiracle]):
                 miracle_figure_icon_path=self._excel.miracle_figure_icon_path,
             )
             return RogueMiracleDisplay(game=self._game, excel=display)
-        display = self._game.rogue_miracle_display(self._excel.miracle_display_id)
+        display = self._game.rogue_miracle_display.get(self._excel.miracle_display_id)
         if display is None:
-            display = self._game.rogue_tourn_miracle_display(self._excel.miracle_display_id)
+            display = self._game.rogue_tourn_miracle_display.get(self._excel.miracle_display_id)
         assert display is not None
         return display
 
@@ -582,7 +580,7 @@ class RogueMiracle(View[excel.RogueMiracle]):
     def __rogue_miracle_effect_display(self) -> RogueMiracleEffectDisplay | None:
         if self._excel.miracle_effect_display_id is None:
             return None
-        display = self._game.rogue_miracle_effect_display(self._excel.miracle_effect_display_id)
+        display = self._game.rogue_miracle_effect_display.get(self._excel.miracle_effect_display_id)
         assert display is not None
         return display
 
@@ -596,7 +594,7 @@ class RogueMiracle(View[excel.RogueMiracle]):
     def __rogue_handbook_miracle(self) -> RogueHandbookMiracle | None:
         if self._excel.unlock_handbook_miracle_id is None:
             return None
-        handbook = self._game.rogue_handbook_miracle(self._excel.unlock_handbook_miracle_id)
+        handbook = self._game.rogue_handbook_miracle.get(self._excel.unlock_handbook_miracle_id)
         assert handbook is not None
         return handbook
 
@@ -608,7 +606,7 @@ class RogueMiracle(View[excel.RogueMiracle]):
 
 
 class RogueMiracleDisplay(View[excel.RogueMiracleDisplay]):
-    ExcelOutput: typing.Final = excel.RogueMiracleDisplay
+    Excel: typing.Final = excel.RogueMiracleDisplay
 
     @functools.cached_property
     def name(self) -> str:
@@ -640,7 +638,7 @@ class RogueMiracleDisplay(View[excel.RogueMiracleDisplay]):
 
 
 class RogueMiracleEffectDisplay(View[excel.RogueMiracleEffectDisplay]):
-    ExcelOutput: typing.Final = excel.RogueMiracleEffectDisplay
+    Excel: typing.Final = excel.RogueMiracleEffectDisplay
 
     @functools.cached_property
     def desc(self) -> str:
@@ -660,7 +658,7 @@ class RogueMiracleEffectDisplay(View[excel.RogueMiracleEffectDisplay]):
 
 
 class RogueMonster(View[excel.RogueMonster]):
-    ExcelOutput: typing.Final = excel.RogueMonster
+    Excel: typing.Final = excel.RogueMonster
 
     @property
     def name(self) -> str:
@@ -672,7 +670,7 @@ class RogueMonster(View[excel.RogueMonster]):
 
     @functools.cached_property
     def __monster(self) -> NPCMonsterData:
-        monster = self._game.npc_monster_data(self._excel.npc_monster_id)
+        monster = self._game.npc_monster_data.get(self._excel.npc_monster_id)
         assert monster is not None
         return monster
 
@@ -683,23 +681,23 @@ class RogueMonster(View[excel.RogueMonster]):
 
 
 class RogueMonsterGroup(View[excel.RogueMonsterGroup]):
-    ExcelOutput: typing.Final = excel.RogueMonsterGroup
+    Excel: typing.Final = excel.RogueMonsterGroup
 
     def monsters(self) -> list[RogueMonster]:
         monsters: list[RogueMonster] = []
         for monster_id in self._excel.rogue_monster_list_and_weight:
-            monster = self._game.rogue_monster(monster_id)
+            monster = self._game.rogue_monster.get(monster_id)
             assert monster is not None
             monsters.append(monster)
         return monsters
 
 
 class RogueNPC(View[excel.RogueNPC]):
-    ExcelOutput: typing.Final = excel.RogueNPC
+    Excel: typing.Final = excel.RogueNPC
 
     @functools.cached_property
     def name(self) -> str:
-        talk = self._game.rogue_talk_name_config(self._excel.id)
+        talk = self._game.rogue_talk_name_config.get(self._excel.id)
         if talk is None:
             return ""
         return talk.name
@@ -719,7 +717,7 @@ class RogueNPC(View[excel.RogueNPC]):
 
 
 class RogueTalkNameConfig(View[excel.RogueTalkNameConfig]):
-    ExcelOutput: typing.Final = excel.RogueTalkNameConfig
+    Excel: typing.Final = excel.RogueTalkNameConfig
 
     @functools.cached_property
     def name(self) -> str:

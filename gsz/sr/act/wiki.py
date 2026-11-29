@@ -158,7 +158,7 @@ class Dialogue(abc.ABC):
             number = index + 1
             _ = wiki.write(f"|选项{number}=")
             if option.talk_sentence_id is not None:
-                talk = self._game.talk_sentence_config(option.talk_sentence_id)
+                talk = self._game.talk_sentence_config.get(option.talk_sentence_id)
                 _ = wiki.write("" if talk is None else self._formatter.format(talk.text))
             else:
                 assert option.option_textmap_id is not None
@@ -186,7 +186,7 @@ class Dialogue(abc.ABC):
             _ = wiki.write(indent)
             _ = wiki.write(f"|选项{number}=")
             if option.talk_sentence_id is not None:
-                talk = self._game.talk_sentence_config(option.talk_sentence_id)
+                talk = self._game.talk_sentence_config.get(option.talk_sentence_id)
                 _ = wiki.write("" if talk is None else self._formatter.format(talk.text))
             else:
                 assert option.option_textmap_id is not None
@@ -259,16 +259,16 @@ class Dialogue(abc.ABC):
         assert _task.performance_type is not None
         match _task.performance_type:
             case model.performance.Type.A:
-                method = self._game.performance_a
+                table = self._game.performance_a
             case model.performance.Type.C:
-                method = self._game.performance_c
+                table = self._game.performance_c
             case model.performance.Type.D:
-                method = self._game.performance_d
+                table = self._game.performance_d
             case model.performance.Type.E:
-                method = self._game.performance_e
+                table = self._game.performance_e
             case model.performance.Type.PlayVideo:
-                method = self._game.performance_video
-        performance = method(_task.performance_id)
+                table = self._game.performance_video
+        performance = table.get(_task.performance_id)
         if performance is None:
             return
         act = performance.performance()
@@ -292,7 +292,7 @@ class Dialogue(abc.ABC):
             self._write_predicate(wiki, indent, seq, task, confluence)
         elif isinstance(_task, model.task.PlayMessage):
             # 剧情中收到短信
-            section = self._game.message_section_config(_task.message_section_id)
+            section = self._game.message_section_config.get(_task.message_section_id)
             if section is not None:
                 _ = wiki.write("\n")
                 _ = wiki.write(section.wiki())
@@ -300,7 +300,7 @@ class Dialogue(abc.ABC):
             # TODO: 暂时不明，但是有字幕
             if _task.type is not model.task.PlayTimeline.Type.Cutscene:
                 return
-            cutscene = self._game.cut_scene_config(_task.timeline_name)
+            cutscene = self._game.cut_scene_config.get(_task.timeline_name)
             assert cutscene is not None
             _ = wiki.write(indent)
             _ = wiki.write(f"{{{{折叠|开始|标题=过场 {cutscene._excel.cut_scene_path}}}}}")  # pyright: ignore[reportPrivateUsage]
@@ -311,7 +311,7 @@ class Dialogue(abc.ABC):
             _ = wiki.write("{{折叠|结束}}")
         elif isinstance(_task, model.task.ShowReading):
             # 剧情中打开阅读物
-            book = self._game.localbook_config(_task.book_id.fixed_value.value)
+            book = self._game.localbook_config.get(_task.book_id.fixed_value.value)
             assert book is not None
             _ = wiki.write("\n{{折叠|开始|标题=")
             _ = wiki.write(self._formatter.format(book.name))
@@ -326,7 +326,7 @@ class Dialogue(abc.ABC):
             # TextEnabled 时，黑屏时出现居中的文案，需要在 WIKI 中写入
             if not _task.text_enabled or _task.talk_sentence_id is None:
                 return
-            talk = self._game.talk_sentence_config(_task.talk_sentence_id)
+            talk = self._game.talk_sentence_config.get(_task.talk_sentence_id)
             if talk is None:
                 return
             _ = wiki.write("\n{{颜色|描述|")
@@ -336,7 +336,7 @@ class Dialogue(abc.ABC):
         elif isinstance(_task, model.task.TriggerPerformance):
             self._write_trigger_performance(wiki, indent, seq, task)
         elif isinstance(_task, model.task.PlayVideo):
-            video = self._game.video_config(_task.video_id)
+            video = self._game.video_config.get(_task.video_id)
             assert video is not None
             _ = wiki.write(indent)
             _ = wiki.write(f"{{{{折叠|开始|标题=视频 {video.path}}}}}")
@@ -347,7 +347,7 @@ class Dialogue(abc.ABC):
             _ = wiki.write("{{折叠|结束}}")
         elif isinstance(_task, model.task.TriggerBattle):
             # 进入战斗，应该不是 Stage，但是我也搜不到
-            stage = self._game.stage_config(_task.event_id.fixed_value.value)
+            stage = self._game.stage_config.get(_task.event_id.fixed_value.value)
             if stage is None:
                 return
             assert stage is not None
@@ -428,7 +428,7 @@ class Dialogue(abc.ABC):
                 for option in task.options():
                     assert isinstance(option, model.talk.OptionTalkInfo)
                     assert option.talk_sentence_id is not None
-                    talk = self._game.talk_sentence_config(option.talk_sentence_id)
+                    talk = self._game.talk_sentence_config.get(option.talk_sentence_id)
                     assert talk is not None
                     print("   ", f"{talk.name}| {talk.text}")
                 if task.is_(model.task.TriggerCustomString | model.task.TriggerCustomStringOnDialogEnd):

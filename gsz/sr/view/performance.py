@@ -14,7 +14,7 @@ if typing.TYPE_CHECKING:
 
 
 class CutSceneConfig(View[excel.CutSceneConfig]):
-    ExcelOutput: typing.Final = excel.CutSceneConfig
+    Excel: typing.Final = excel.CutSceneConfig
 
     @functools.cached_property
     def __captions(self) -> list[act.model.caption.CaptionSentence]:
@@ -33,7 +33,7 @@ class CutSceneConfig(View[excel.CutSceneConfig]):
 
 
 class Performance(View[excel.Performance]):
-    ExcelOutput: typing.Final = excel.Performance
+    Excel: typing.Final = excel.Performance
 
     @property
     def path(self) -> pathlib.Path | None:
@@ -58,7 +58,7 @@ class Performance(View[excel.Performance]):
 
 
 class VideoConfig(View[excel.VideoConfig]):
-    ExcelOutput: typing.Final = excel.VideoConfig
+    Excel: typing.Final = excel.VideoConfig
 
     @functools.cached_property
     def __captions(self) -> list[act.model.caption.CaptionSentence]:

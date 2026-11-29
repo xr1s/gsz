@@ -8,7 +8,7 @@ from .base import View
 
 
 class HeartDialTalk(View[excel.HeartDialTalk]):
-    ExcelOutput: typing.Final = excel.HeartDialTalk
+    Excel: typing.Final = excel.HeartDialTalk
 
     @functools.cached_property
     def sdf_text(self) -> str:
@@ -16,7 +16,7 @@ class HeartDialTalk(View[excel.HeartDialTalk]):
 
 
 class TalkSentenceConfig(View[excel.TalkSentenceConfig]):
-    ExcelOutput: typing.Final = excel.TalkSentenceConfig
+    Excel: typing.Final = excel.TalkSentenceConfig
 
     @functools.cached_property
     def text(self) -> str:
@@ -32,11 +32,11 @@ class TalkSentenceConfig(View[excel.TalkSentenceConfig]):
 
     @functools.cached_property
     def __voice(self) -> VoiceConfig | None:
-        return None if self._excel.voice_id is None else self._game.voice_config(self._excel.voice_id)
+        return None if self._excel.voice_id is None else self._game.voice_config.get(self._excel.voice_id)
 
     def voice(self) -> VoiceConfig | None:
         return None if self.__voice is None else VoiceConfig(self._game, self.__voice._excel)
 
 
 class VoiceConfig(View[excel.VoiceConfig]):
-    ExcelOutput: typing.Final = excel.VoiceConfig
+    Excel: typing.Final = excel.VoiceConfig

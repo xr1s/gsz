@@ -53,7 +53,7 @@ class Main:
 
     def avatar(self, name: str | None = None):
         assert isinstance(self.__game, gsz.sr.GameData)
-        for avatar in itertools.chain(self.__game.avatar_config(), self.__game.avatar_config_ld()):
+        for avatar in itertools.chain(self.__game.avatar_config.all(), self.__game.avatar_config_ld.all()):
             if name is not None and self.__formatter.format(avatar.name) != name:
                 continue
             print(avatar.wiki(), end="\n\n")
@@ -61,7 +61,7 @@ class Main:
     def monster(self, name: str | None = None):
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> monster` required"
         monster_name_dedup = set[str]()
-        prototypes = [monster.prototype() for monster in self.__game.monster_config()]
+        prototypes = [monster.prototype() for monster in self.__game.monster_config.all()]
         prototypes = [
             monster_name_dedup.add(prototype.name) or prototype
             for prototype in prototypes
@@ -79,8 +79,8 @@ class Main:
         miracles = [
             dedup_miracle_names.add(miracle.name) or miracle
             for miracle in itertools.chain(
-                self.__game.rogue_handbook_miracle(),
-                self.__game.rogue_tourn_handbook_miracle(),
+                self.__game.rogue_handbook_miracle.all(),
+                self.__game.rogue_tourn_handbook_miracle.all(),
             )
             if miracle.name != "" and miracle.name not in dedup_miracle_names
         ]
@@ -92,7 +92,7 @@ class Main:
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> rogue-event` required"
         if title is not None:
             assert isinstance(title, str)
-            events = self.__game.rogue_hand_book_event_name(title)
+            events = self.__game.rogue_hand_book_event_by_name.get(title)
             for event in events:
                 types = list(event.types())
                 for index, dialogue in enumerate(event.dialogues()):
@@ -102,7 +102,7 @@ class Main:
                     print(dialogue.option_path)
                     print(dialogue.wiki(debug=debug), end="\n\n")
             return
-        for event in self.__game.rogue_hand_book_event():
+        for event in self.__game.rogue_hand_book_event.all():
             print(event.name, end="")
             for dialogue in event.dialogues():
                 print(dialogue.wiki(debug=debug), end="\n\n")
@@ -112,7 +112,7 @@ class Main:
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> rogue-tourn-event` required"
         if title is not None:
             assert isinstance(title, str)
-            events = self.__game.rogue_tourn_hand_book_event_name(title)
+            events = self.__game.rogue_tourn_hand_book_event_by_name.get(title)
             wikis: list[str] = []
             for event in events:
                 for dialogue in event.dialogues():
@@ -129,7 +129,7 @@ class Main:
                 for wiki in wikis:
                     print(wiki, end="\n\n")
             return
-        for event in self.__game.rogue_tourn_hand_book_event():
+        for event in self.__game.rogue_tourn_hand_book_event.all():
             print(event.name, end="")
             for dialogue in event.dialogues():
                 print(dialogue.wiki(debug=debug), end="\n\n")
@@ -137,7 +137,7 @@ class Main:
     def formula(self):
         """差分宇宙方程"""
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> formula` required"
-        for formula in self.__game.rogue_tourn_formula():
+        for formula in self.__game.rogue_tourn_formula.all():
             print(formula.wiki(), end="\n\n")
 
     def rogue_buff(self):
@@ -146,7 +146,7 @@ class Main:
         dedup_buff_names = set[str]()
         buffs = [
             dedup_buff_names.add(buff.name) or buff
-            for buff in itertools.chain(self.__game.rogue_buff(), self.__game.rogue_tourn_buff())
+            for buff in itertools.chain(self.__game.rogue_buff.all(), self.__game.rogue_tourn_buff.all())
             if buff.name != "" and buff.name not in dedup_buff_names
         ]
         for buff in buffs:
@@ -155,14 +155,14 @@ class Main:
     def extrapolation(self):
         """差分宇宙周期演算"""
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> extrapolation` required"
-        for challenge in self.__game.rogue_tourn_weekly_challenge():
+        for challenge in self.__game.rogue_tourn_weekly_challenge.all():
             print(challenge.wiki(), end="\n\n")
 
     def book(self, title: str | None = None, world: int | str | None = None, pretty: bool = False, cure: bool = False):
         """书籍"""
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> book` required"
         if cure:
-            for item in self.__game.item_cure_info_data():
+            for item in self.__game.item_cure_info_data.all():
                 if title is not None and item.title != title:
                     continue
                 if pretty:
@@ -172,7 +172,7 @@ class Main:
             return
         if title is not None:
             assert isinstance(title, str)
-            for series in self.__game.book_series_config_name(title):
+            for series in self.__game.book_series_config_by_name.get(title):
                 if pretty:
                     for book in series.books():
                         print(self.__formatter.format(book.content))
@@ -181,7 +181,7 @@ class Main:
             return
         assert isinstance(world, int | str | None), "--world [WORLD] need to be world number or name"
         counter = collections.Counter[int]()
-        for series in self.__game.book_series_config():
+        for series in self.__game.book_series_config.all():
             series_world = series.world()
             sort_in_world = None
             if series.is_show_in_bookshelf:
@@ -216,7 +216,7 @@ class Main:
     def talk(self, *ids: int):
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> talk` required"
         for id in ids:
-            talk = self.__game.talk_sentence_config(id)
+            talk = self.__game.talk_sentence_config.get(id)
             assert talk is not None
             print(f"{talk.name}：{talk.text}")
 
@@ -233,13 +233,13 @@ class Main:
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> message` required"
         if section_id is not None:
             assert isinstance(section_id, int)
-            section = self.__game.message_section_config(section_id)
+            section = self.__game.message_section_config.get(section_id)
             if section is not None:
                 print(section.wiki())
             return
         if contacts_name is not None:
             assert isinstance(contacts_name, str)
-        for contacts in self.__game.message_contacts_config():
+        for contacts in self.__game.message_contacts_config.all():
             if contacts_name is not None and self.__formatter.format(contacts.name) != contacts_name:
                 continue
             print(contacts.wiki(), end="\n\n")
@@ -256,7 +256,7 @@ class Main:
     def rogue_npc(self):
         assert isinstance(self.__game, gsz.sr.GameData), "`--base <TurnBasedGameData> rogue-npc` required"
         for npc in itertools.chain(
-            self.__game.rogue_npc(), self.__game.rogue_tourn_npc(), self.__game.rogue_magic_npc()
+            self.__game.rogue_npc.all(), self.__game.rogue_tourn_npc.all(), self.__game.rogue_magic_npc.all()
         ):
             for dialogue in npc.dialogue_list():
                 print(npc.name, dialogue.dialogue_path, end=" ")
@@ -275,11 +275,11 @@ class Main:
         assert type in (None, "memory", "story", "boss")
         challenges: list[gsz.sr.view.ChallengeGroupConfig] = []
         if type == "memory" or type is None:
-            challenges.extend(self.__game.challenge_group_config())
+            challenges.extend(self.__game.challenge_group_config.all())
         if type == "story" or type is None:
-            challenges.extend(self.__game.challenge_story_group_config())
+            challenges.extend(self.__game.challenge_story_group_config.all())
         if type == "boss" or type is None:
-            challenges.extend(self.__game.challenge_boss_group_config())
+            challenges.extend(self.__game.challenge_boss_group_config.all())
         ask_datetime: datetime.datetime | None = None
         if date is not None:
             assert isinstance(date, str)

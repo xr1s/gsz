@@ -137,7 +137,7 @@ class SpecialMonster:
 
 
 class ChallengeGroupConfig(View[excel.ChallengeGroupConfig]):
-    ExcelOutput: typing.Final = excel.ChallengeGroupConfig
+    Excel: typing.Final = excel.ChallengeGroupConfig
 
     @property
     def id(self) -> int:
@@ -182,12 +182,12 @@ class ChallengeGroupConfig(View[excel.ChallengeGroupConfig]):
             return None
         match self._excel.challenge_group_type:
             case challenge.Type.Memory:
-                method = self._game.schedule_data_challenge_maze
+                table = self._game.schedule_data_challenge_maze
             case challenge.Type.Story:
-                method = self._game.schedule_data_challenge_story
+                table = self._game.schedule_data_challenge_story
             case challenge.Type.Boss:
-                method = self._game.schedule_data_challenge_boss
-        schedule = method(self._excel.schedule_data_id)
+                table = self._game.schedule_data_challenge_boss
+        schedule = table.get(self._excel.schedule_data_id)
         assert schedule is not None
         return schedule
 
@@ -200,12 +200,12 @@ class ChallengeGroupConfig(View[excel.ChallengeGroupConfig]):
     def __extra(self) -> ChallengeGroupExtra | ChallengeStoryGroupExtra | ChallengeBossGroupExtra:
         match self._excel.challenge_group_type:
             case challenge.Type.Memory:
-                method = self._game.challenge_maze_group_extra
+                table = self._game.challenge_maze_group_extra
             case challenge.Type.Story:
-                method = self._game.challenge_story_group_extra
+                table = self._game.challenge_story_group_extra
             case challenge.Type.Boss:
-                method = self._game.challenge_boss_group_extra
-        extra = method(self._excel.id)
+                table = self._game.challenge_boss_group_extra
+        extra = table.get(self._excel.id)
         assert extra is not None
         return extra
 
@@ -222,7 +222,7 @@ class ChallengeGroupConfig(View[excel.ChallengeGroupConfig]):
     def __maze_buff(self) -> MazeBuff | None:
         if self._excel.maze_buff_id is None:
             return None
-        maze_buff = self._game.maze_buff(self._excel.maze_buff_id, 1)
+        maze_buff = self._game.maze_buff.get((self._excel.maze_buff_id, 1))
         assert maze_buff is not None
         return maze_buff
 
@@ -233,10 +233,7 @@ class ChallengeGroupConfig(View[excel.ChallengeGroupConfig]):
 
     @functools.cached_property
     def __mazes(self) -> list[ChallengeMazeConfig]:
-        mazes = self._game._challenge_group_mazes.get(self._excel.group_id)  # pyright: ignore[reportPrivateUsage]
-        if mazes is None:
-            return []
-        return [ChallengeMazeConfig(self._game, maze) for maze in mazes]
+        return self._game.challenge_maze_config_by_group.get(self._excel.group_id)
 
     def mazes(self) -> collections.abc.Iterable[ChallengeMazeConfig]:
         return (ChallengeMazeConfig(self._game, maze._excel) for maze in self.__mazes)
@@ -366,11 +363,11 @@ class ChallengeGroupConfig(View[excel.ChallengeGroupConfig]):
 
 
 class ChallengeGroupExtra(View[excel.ChallengeGroupExtra]):
-    ExcelOutput: typing.Final = excel.ChallengeGroupExtra
+    Excel: typing.Final = excel.ChallengeGroupExtra
 
 
 class ChallengeStoryGroupExtra(View[excel.ChallengeStoryGroupExtra]):
-    ExcelOutput: typing.Final = excel.ChallengeStoryGroupExtra
+    Excel: typing.Final = excel.ChallengeStoryGroupExtra
 
     @property
     def type(self) -> challenge.StoryType:
@@ -380,7 +377,7 @@ class ChallengeStoryGroupExtra(View[excel.ChallengeStoryGroupExtra]):
     def __sub_maze_buffs(self) -> list[MazeBuff] | None:
         assert self._excel.sub_maze_buff_list is not None, "虚构叙事固定存在战意机制"
         assert len(self._excel.sub_maze_buff_list) == 3, "虚构叙事固定 3 个战意机制"
-        maze_buffs = [self._game.maze_buff(buff, 1) for buff in self._excel.sub_maze_buff_list]
+        maze_buffs = [self._game.maze_buff.get((buff, 1)) for buff in self._excel.sub_maze_buff_list]
         for buff in maze_buffs:
             assert buff is not None
         return typing.cast(list["MazeBuff"], maze_buffs)
@@ -395,7 +392,7 @@ class ChallengeStoryGroupExtra(View[excel.ChallengeStoryGroupExtra]):
     @functools.cached_property
     def __buffs(self) -> list[MazeBuff]:
         assert len(self._excel.buff_list) == 3, "虚构叙事固定 3 个荒腔走板"
-        maze_buffs = [self._game.maze_buff(buff, 1) for buff in self._excel.buff_list]
+        maze_buffs = [self._game.maze_buff.get((buff, 1)) for buff in self._excel.buff_list]
         for buff in maze_buffs:
             assert buff is not None
         return typing.cast(list["MazeBuff"], maze_buffs)
@@ -407,13 +404,13 @@ class ChallengeStoryGroupExtra(View[excel.ChallengeStoryGroupExtra]):
 
 
 class ChallengeBossGroupExtra(View[excel.ChallengeBossGroupExtra]):
-    ExcelOutput: typing.Final = excel.ChallengeBossGroupExtra
+    Excel: typing.Final = excel.ChallengeBossGroupExtra
 
     @functools.cached_property
     def __buffs_1(self) -> list[MazeBuff]:
         buffs: list[MazeBuff] = []
         for buff_id in self._excel.buff_list_1:
-            buff = self._game.maze_buff(buff_id, 1)
+            buff = self._game.maze_buff.get((buff_id, 1))
             assert buff is not None
             buffs.append(buff)
         return buffs
@@ -427,7 +424,7 @@ class ChallengeBossGroupExtra(View[excel.ChallengeBossGroupExtra]):
     def __buffs_2(self) -> list[MazeBuff]:
         buffs: list[MazeBuff] = []
         for buff_id in self._excel.buff_list_2:
-            buff = self._game.maze_buff(buff_id, 1)
+            buff = self._game.maze_buff.get((buff_id, 1))
             assert buff is not None
             buffs.append(buff)
         return buffs
@@ -439,7 +436,11 @@ class ChallengeBossGroupExtra(View[excel.ChallengeBossGroupExtra]):
 
 
 class ChallengeMazeConfig(View[excel.ChallengeMazeConfig]):
-    ExcelOutput: typing.Final = excel.ChallengeMazeConfig
+    Excel: typing.Final = excel.ChallengeMazeConfig
+
+    @property
+    def group_id(self) -> int:
+        return self._excel.group_id
 
     @property
     def id(self) -> int:
@@ -457,9 +458,9 @@ class ChallengeMazeConfig(View[excel.ChallengeMazeConfig]):
     def __group(self) -> ChallengeGroupConfig:
         group = (
             None
-            or self._game.challenge_group_config(self._excel.group_id)
-            or self._game.challenge_story_group_config(self._excel.group_id)
-            or self._game.challenge_boss_group_config(self._excel.group_id)
+            or self._game.challenge_group_config.get(self._excel.group_id)
+            or self._game.challenge_story_group_config.get(self._excel.group_id)
+            or self._game.challenge_boss_group_config.get(self._excel.group_id)
         )
         assert group is not None
         return group
@@ -473,10 +474,10 @@ class ChallengeMazeConfig(View[excel.ChallengeMazeConfig]):
             case challenge.Type.Memory:
                 return None
             case challenge.Type.Story:
-                method = self._game.challenge_story_maze_extra
+                table = self._game.challenge_story_maze_extra
             case challenge.Type.Boss:
-                method = self._game.challenge_boss_maze_extra
-        extra = method(self._excel.id)
+                table = self._game.challenge_boss_maze_extra
+        extra = table.get(self._excel.id)
         assert extra is not None
         return None
 
@@ -497,7 +498,7 @@ class ChallengeMazeConfig(View[excel.ChallengeMazeConfig]):
 
     @functools.cached_property
     def __events_1(self) -> list[StageConfig]:
-        return list(self._game.stage_config(self._excel.event_id_list_1))
+        return self._game.stage_config.get_many(self._excel.event_id_list_1)
 
     def events_1(self) -> collections.abc.Iterable[StageConfig]:
         from .stage import StageConfig
@@ -511,7 +512,7 @@ class ChallengeMazeConfig(View[excel.ChallengeMazeConfig]):
 
     @functools.cached_property
     def __events_2(self) -> list[StageConfig]:
-        return list(self._game.stage_config(self._excel.event_id_list_2))
+        return self._game.stage_config.get_many(self._excel.event_id_list_2)
 
     def events_2(self) -> collections.abc.Iterable[StageConfig]:
         from .stage import StageConfig
@@ -525,7 +526,7 @@ class ChallengeMazeConfig(View[excel.ChallengeMazeConfig]):
 
     @functools.cached_property
     def __maze_buff(self) -> MazeBuff:
-        maze_buff = self._game.maze_buff(self._excel.maze_buff_id, 1)
+        maze_buff = self._game.maze_buff.get((self._excel.maze_buff_id, 1))
         assert maze_buff is not None
         return maze_buff
 
@@ -536,16 +537,16 @@ class ChallengeMazeConfig(View[excel.ChallengeMazeConfig]):
 
 
 class ChallengeStoryMazeExtra(View[excel.ChallengeStoryMazeExtra]):
-    ExcelOutput: typing.Final = excel.ChallengeStoryMazeExtra
+    Excel: typing.Final = excel.ChallengeStoryMazeExtra
 
 
 class ChallengeBossMazeExtra(View[excel.ChallengeBossMazeExtra]):
-    ExcelOutput: typing.Final = excel.ChallengeBossMazeExtra
+    Excel: typing.Final = excel.ChallengeBossMazeExtra
 
 
 class ChallengeTargetConfig(View[excel.ChallengeTargetConfig]):
-    ExcelOutput: typing.Final = excel.ChallengeTargetConfig
+    Excel: typing.Final = excel.ChallengeTargetConfig
 
 
 class RewardLine(View[excel.RewardLine]):
-    ExcelOutput: typing.Final = excel.RewardLine
+    Excel: typing.Final = excel.RewardLine

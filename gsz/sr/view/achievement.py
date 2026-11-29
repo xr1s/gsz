@@ -11,7 +11,7 @@ if typing.TYPE_CHECKING:
 
 
 class AchievementData(View[excel.AchievementData]):
-    ExcelOutput: typing.Final = excel.AchievementData
+    Excel: typing.Final = excel.AchievementData
 
     @property
     def id(self) -> int:
@@ -39,7 +39,7 @@ class AchievementData(View[excel.AchievementData]):
 
     @functools.cached_property
     def __series(self) -> AchievementSeries:
-        series = self._game.achievement_series(self._excel.series_id)
+        series = self._game.achievement_series.get(self._excel.series_id)
         assert series is not None
         return series
 
@@ -60,11 +60,11 @@ class AchievementData(View[excel.AchievementData]):
 
 
 class AchievementLevel(View[excel.AchievementLevel]):
-    ExcelOutput: typing.Final = excel.AchievementLevel
+    Excel: typing.Final = excel.AchievementLevel
 
 
 class AchievementSeries(View[excel.AchievementSeries]):
-    ExcelOutput: typing.Final = excel.AchievementSeries
+    Excel: typing.Final = excel.AchievementSeries
 
     @property
     def id(self) -> int:

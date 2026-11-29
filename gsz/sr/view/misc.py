@@ -16,7 +16,7 @@ if typing.TYPE_CHECKING:
 class ExtraEffectConfig(View[excel.ExtraEffectConfig]):
     """精英组别，属性加成"""
 
-    ExcelOutput: typing.Final = excel.ExtraEffectConfig
+    Excel: typing.Final = excel.ExtraEffectConfig
 
     @functools.cached_property
     def name(self) -> str:
@@ -32,7 +32,7 @@ class ExtraEffectConfig(View[excel.ExtraEffectConfig]):
 
 
 class LoopCGConfig(View[excel.LoopCGConfig]):
-    ExcelOutput: typing.Final = excel.LoopCGConfig
+    Excel: typing.Final = excel.LoopCGConfig
 
     @property
     def path(self) -> str:
@@ -40,7 +40,7 @@ class LoopCGConfig(View[excel.LoopCGConfig]):
 
 
 class MazeBuff(View[excel.MazeBuff]):
-    ExcelOutput: typing.Final = excel.MazeBuff
+    Excel: typing.Final = excel.MazeBuff
 
     @property
     def id(self) -> int:
@@ -72,7 +72,7 @@ class MazeBuff(View[excel.MazeBuff]):
 
 
 class RewardData(View[excel.RewardData]):
-    ExcelOutput: typing.Final = excel.RewardData
+    Excel: typing.Final = excel.RewardData
 
     @functools.cached_property
     def __items(self) -> list[ItemConfig | None]:
@@ -83,7 +83,7 @@ class RewardData(View[excel.RewardData]):
             if item_id is None:
                 items.append(None)
                 continue
-            item = self._game.item_config_all(item_id)
+            item = self._game.item_config_all.get(item_id)
             assert item is not None
             items.append(item)
         return items
@@ -95,7 +95,7 @@ class RewardData(View[excel.RewardData]):
 
 
 class ScheduleData(View[excel.ScheduleData]):
-    ExcelOutput: typing.Final = excel.ScheduleData
+    Excel: typing.Final = excel.ScheduleData
 
     @property
     def begin_time(self) -> datetime.datetime:
@@ -110,21 +110,21 @@ class ScheduleData(View[excel.ScheduleData]):
 
 
 class TextJoinConfig(View[excel.TextJoinConfig]):
-    ExcelOutput: typing.Final = excel.TextJoinConfig
+    Excel: typing.Final = excel.TextJoinConfig
 
     @functools.cached_property
     def default_item(self) -> TextJoinItem:
-        item = self._game.text_join_item(self._excel.default_item)
+        item = self._game.text_join_item.get(self._excel.default_item)
         assert item is not None
         return item
 
     @functools.cached_property
     def item_list(self) -> list[TextJoinItem]:
-        return list(self._game.text_join_item(self._excel.text_join_item_list))
+        return list(self._game.text_join_item.get_many(self._excel.text_join_item_list))
 
 
 class TextJoinItem(View[excel.TextJoinItem]):
-    ExcelOutput: typing.Final = excel.TextJoinItem
+    Excel: typing.Final = excel.TextJoinItem
 
     @property
     def id(self) -> int:

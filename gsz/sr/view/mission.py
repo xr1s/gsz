@@ -17,11 +17,11 @@ if typing.TYPE_CHECKING:
 
 
 class ChronicleConclusion(View[excel.ChronicleConclusion]):
-    ExcelOutput: typing.Final = excel.ChronicleConclusion
+    Excel: typing.Final = excel.ChronicleConclusion
 
     @functools.cached_property
     def __mission(self) -> MainMission:
-        mission = self._game.main_mission(self._excel.mission_id)
+        mission = self._game.main_mission.get(self._excel.mission_id)
         assert mission is not None
         return mission
 
@@ -34,7 +34,7 @@ class ChronicleConclusion(View[excel.ChronicleConclusion]):
 
 
 class MainMission(View[excel.MainMission]):
-    ExcelOutput: typing.Final = excel.MainMission
+    Excel: typing.Final = excel.MainMission
 
     @functools.cached_property
     def name(self) -> str:
@@ -60,7 +60,7 @@ class MainMission(View[excel.MainMission]):
         if not path.exists():
             return []
         act_main_mission = ActMissionInfo.model_validate_json(path.read_bytes())
-        return list(filter(None, (self._game.sub_mission(sub.id) for sub in act_main_mission.sub_mission_list)))
+        return list(filter(None, (self._game.sub_mission.get(sub.id) for sub in act_main_mission.sub_mission_list)))
 
     def sub_missions(self) -> collections.abc.Iterable[SubMission]:
         return (SubMission(self._game, sub._excel) for sub in self.__sub_missions)
@@ -79,7 +79,7 @@ class MainMission(View[excel.MainMission]):
 
 
 class SubMission(View[excel.SubMission]):
-    ExcelOutput: typing.Final = excel.SubMission
+    Excel: typing.Final = excel.SubMission
 
     @property
     def id(self) -> int:
@@ -95,7 +95,7 @@ class SubMission(View[excel.SubMission]):
 
     @functools.cached_property
     def __performance(self) -> Performance | None:
-        return self._game.performance_e(self._excel.sub_mission_id)
+        return self._game.performance_e.get(self._excel.sub_mission_id)
 
     def performance(self) -> Performance | None:
         from .performance import Performance

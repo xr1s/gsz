@@ -8,7 +8,7 @@ from .base import View
 
 
 class TutorialGuideData(View[excel.TutorialGuideData]):
-    ExcelOutput: typing.Final = excel.TutorialGuideData
+    Excel: typing.Final = excel.TutorialGuideData
 
     @functools.cached_property
     def desc(self) -> str:
@@ -16,7 +16,7 @@ class TutorialGuideData(View[excel.TutorialGuideData]):
 
 
 class TutorialGuideGroup(View[excel.TutorialGuideGroup]):
-    ExcelOutput: typing.Final = excel.TutorialGuideGroup
+    Excel: typing.Final = excel.TutorialGuideGroup
 
     @functools.cached_property
     def message(self) -> str:
@@ -24,7 +24,7 @@ class TutorialGuideGroup(View[excel.TutorialGuideGroup]):
 
     @functools.cached_property
     def __datas(self) -> list[TutorialGuideData]:
-        datas = (self._game.tutorial_guide_data(guide_id) for guide_id in self._excel.tutorial_guide_id_list)
+        datas = (self._game.tutorial_guide_data.get(guide_id) for guide_id in self._excel.tutorial_guide_id_list)
         return list(filter(None, datas))
 
     @functools.cached_property

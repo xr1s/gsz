@@ -19,11 +19,15 @@ _LD_AVATAR_ID: tuple[int, ...] = (1014, 1015, 1508, 1509)
 
 
 class AtlasAvatarChangeInfo(View[excel.AtlasAvatarChangeInfo]):
-    ExcelOutput: typing.Final = excel.AtlasAvatarChangeInfo
+    Excel: typing.Final = excel.AtlasAvatarChangeInfo
+
+    @property
+    def avatar_id(self) -> int:
+        return self._excel.avatar_id
 
     @functools.cached_property
     def __camp(self) -> AvatarCamp:
-        camp = self._game.avatar_camp(self._excel.camp_id)
+        camp = self._game.avatar_camp.get(self._excel.camp_id)
         assert camp is not None
         return camp
 
@@ -32,7 +36,7 @@ class AtlasAvatarChangeInfo(View[excel.AtlasAvatarChangeInfo]):
 
 
 class AvatarAtlas(View[excel.AvatarAtlas]):
-    ExcelOutput: typing.Final = excel.AvatarAtlas
+    Excel: typing.Final = excel.AvatarAtlas
 
     @functools.cached_property
     def cv_cn(self) -> str:
@@ -52,7 +56,7 @@ class AvatarAtlas(View[excel.AvatarAtlas]):
 
     @functools.cached_property
     def __camp(self) -> AvatarCamp:
-        camp = self._game.avatar_camp(self._excel.camp_id)
+        camp = self._game.avatar_camp.get(self._excel.camp_id)
         assert camp is not None
         return camp
 
@@ -61,7 +65,7 @@ class AvatarAtlas(View[excel.AvatarAtlas]):
 
 
 class AvatarCamp(View[excel.AvatarCamp]):
-    ExcelOutput: typing.Final = excel.AvatarCamp
+    Excel: typing.Final = excel.AvatarCamp
 
     @functools.cached_property
     def name(self) -> str:
@@ -69,7 +73,7 @@ class AvatarCamp(View[excel.AvatarCamp]):
 
 
 class AvatarConfig(View[excel.AvatarConfig]):
-    ExcelOutput: typing.Final = excel.AvatarConfig
+    Excel: typing.Final = excel.AvatarConfig
 
     @property
     def id(self) -> int:
@@ -121,17 +125,17 @@ class AvatarConfig(View[excel.AvatarConfig]):
 
     @functools.cached_property
     def __ranks(self) -> tuple[AvatarRankConfig, ...]:
-        method = self._game.avatar_rank_config
+        table = self._game.avatar_rank_config
         if self._excel.avatar_id in _LD_AVATAR_ID:
-            method = self._game.avatar_rank_config_ld
-        return tuple(method(self._excel.rank_id_list))
+            table = self._game.avatar_rank_config_ld
+        return tuple(table.get_many(self._excel.rank_id_list))
 
     def ranks(self) -> collections.abc.Iterable[AvatarRankConfig]:
         return (AvatarRankConfig(self._game, rank._excel) for rank in self.__ranks)
 
     @functools.cached_property
     def __atlas(self) -> AvatarAtlas | None:
-        return self._game.avatar_atlas(self._excel.avatar_id)
+        return self._game.avatar_atlas.get(self._excel.avatar_id)
 
     def atlas(self) -> AvatarAtlas | None:
         return AvatarAtlas(self._game, self.__atlas._excel) if self.__atlas is not None else None
@@ -145,22 +149,20 @@ class AvatarConfig(View[excel.AvatarConfig]):
 
     @functools.cached_property
     def __atlas_change_info(self) -> AtlasAvatarChangeInfo | None:
-        change = self._game._atlas_change_info_avatar_config.get(self._excel.avatar_id)  # pyright: ignore[reportPrivateUsage]
-        return AtlasAvatarChangeInfo(self._game, change) if change is not None else None
+        return self._game.atlas_avatar_change_info_by_avatar.first(self._excel.avatar_id)
 
     @functools.cached_property
     def __player_icon(self) -> AvatarPlayerIcon:
-        return AvatarPlayerIcon(self._game, self._game._avatar_config_to_player_icon[self._excel.avatar_id])  # pyright: ignore[reportPrivateUsage]
+        icon = self._game.avatar_player_icon_by_avatar.first(self._excel.avatar_id)
+        assert icon is not None
+        return icon
 
     def player_icon(self) -> AvatarPlayerIcon:
         return AvatarPlayerIcon(self._game, self.__player_icon._excel)
 
     @functools.cached_property
     def __skill_tree(self) -> tuple[AvatarSkillTreeConfig, ...]:
-        return tuple(
-            AvatarSkillTreeConfig(self._game, skill)
-            for skill in self._game._avatar_config_skill_trees[self._excel.avatar_id]  # pyright: ignore[reportPrivateUsage]
-        )
+        return tuple(self._game.avatar_skill_tree_config_by_avatar.get(self._excel.avatar_id))
 
     def skill_tree(self) -> collections.abc.Iterable[AvatarSkillTreeConfig]:
         return (AvatarSkillTreeConfig(self._game, skill._excel) for skill in self.__skill_tree)
@@ -192,20 +194,20 @@ class AvatarConfig(View[excel.AvatarConfig]):
 
     @functools.cached_property
     def __promotions(self) -> tuple[AvatarPromotionConfig, ...]:
-        method = self._game.avatar_promotion_config
+        table = self._game.avatar_promotion_config
         if self._excel.avatar_id in _LD_AVATAR_ID:
-            method = self._game.avatar_promotion_config_ld
-        return tuple(method(self._excel.avatar_id))
+            table = self._game.avatar_promotion_config_ld
+        return tuple(table.group(self._excel.avatar_id))
 
     def promotions(self) -> collections.abc.Iterable[AvatarPromotionConfig]:
         return (AvatarPromotionConfig(self._game, promotion._excel) for promotion in self.__promotions)
 
     @functools.cached_property
     def __item(self) -> ItemConfig:
-        method = self._game.item_config_avatar
+        table = self._game.item_config_avatar
         if self._excel.avatar_id in _LD_AVATAR_ID:
-            method = self._game.item_config_avatar_ld
-        item = method(self._excel.avatar_id)
+            table = self._game.item_config_avatar_ld
+        item = table.get(self._excel.avatar_id)
         assert item is not None
         return item
 
@@ -216,7 +218,7 @@ class AvatarConfig(View[excel.AvatarConfig]):
 
     @functools.cached_property
     def __stories(self) -> tuple[StoryAtlas, ...]:
-        return tuple(self._game.story_atlas(self._excel.avatar_id))
+        return tuple(self._game.story_atlas.group(self._excel.avatar_id))
 
     def stories(self) -> collections.abc.Iterable[StoryAtlas]:
         return (StoryAtlas(self._game, story._excel) for story in self.__stories)
@@ -257,7 +259,7 @@ class AvatarConfig(View[excel.AvatarConfig]):
 
     def __path_material_wiki_category_name(self) -> str:
         # skill 是无序的，所以直接找升到最高级需要的材料，顺序肯定不会混乱
-        points = sorted(self.__skill_tree, key=lambda skill: (skill._excel.level))
+        points = sorted(self.__skill_tree, key=lambda skill: skill._excel.level)
         material = points[-1].path_material()
         assert material is not None
         return self.__PATH_MATERIAL_CATEGORY[material._excel.id_]
@@ -339,7 +341,7 @@ class AvatarConfig(View[excel.AvatarConfig]):
         # 改变后的阵营，代表角色阵营随着剧情进展发生了变化，如黄泉从出场的巡海游侠阵营变为自灭者，星期日从出场匹诺康尼变为银河
         change_camp = self.__atlas_change_info.camp() if self.__atlas_change_info is not None else None
         # 短信联系人，可能为空，比如丹恒饮月没有对应联系人
-        contacts = self._game.message_contacts_config(self._excel.avatar_id)
+        contacts = self._game.message_contacts_config.get(self._excel.avatar_id)
         # 角色晋阶材料
         promotion_material_item = self.__promotions[-2].promotion_material()
         promotion_material_name = promotion_material_item.name if promotion_material_item is not None else ""
@@ -402,7 +404,7 @@ class AvatarConfig(View[excel.AvatarConfig]):
             skill_need=skill_need,  # 特殊技能点数
         )
         # 配音演员相关信息
-        voices = list(self._game.voice_atlas(self._excel.avatar_id))
+        voices = list(self._game.voice_atlas.group(self._excel.avatar_id))
         # 交互语音
         interactive_voices = sorted(
             (voice for voice in voices if not voice._excel.is_battle_voice),
@@ -420,11 +422,15 @@ class AvatarConfig(View[excel.AvatarConfig]):
 
 
 class AvatarPlayerIcon(View[excel.AvatarPlayerIcon]):
-    ExcelOutput: typing.Final = excel.AvatarPlayerIcon
+    Excel: typing.Final = excel.AvatarPlayerIcon
+
+    @property
+    def avatar_id(self) -> int:
+        return self._excel.avatar_id
 
     @functools.cached_property
     def __item(self) -> ItemConfig:
-        item = self._game.item_config_avatar_player_icon(self._excel.id_)
+        item = self._game.item_config_avatar_player_icon.get(self._excel.id_)
         assert item is not None
         return item
 
@@ -435,7 +441,7 @@ class AvatarPlayerIcon(View[excel.AvatarPlayerIcon]):
 
 
 class AvatarPromotionConfig(View[excel.AvatarPromotionConfig]):
-    ExcelOutput: typing.Final = excel.AvatarPromotionConfig
+    Excel: typing.Final = excel.AvatarPromotionConfig
 
     @property
     def max_level(self) -> int:
@@ -473,7 +479,7 @@ class AvatarPromotionConfig(View[excel.AvatarPromotionConfig]):
     def __materials(self) -> list[ItemConfig]:
         materials: list[ItemConfig] = []
         for pair in self._excel.promotion_cost_list:
-            item = self._game.item_config(pair.item_id)
+            item = self._game.item_config.get(pair.item_id)
             assert item is not None
             materials.append(item)
         return materials
@@ -502,7 +508,7 @@ class AvatarPromotionConfig(View[excel.AvatarPromotionConfig]):
 
 
 class AvatarRankConfig(View[excel.AvatarRankConfig]):
-    ExcelOutput: typing.Final = excel.AvatarRankConfig
+    Excel: typing.Final = excel.AvatarRankConfig
 
     @functools.cached_property
     def name(self) -> str:
@@ -521,7 +527,7 @@ class AvatarRankConfig(View[excel.AvatarRankConfig]):
 
 
 class AvatarSkillConfig(View[excel.AvatarSkillConfig]):
-    ExcelOutput: typing.Final = excel.AvatarSkillConfig
+    Excel: typing.Final = excel.AvatarSkillConfig
 
     @functools.cached_property
     def name(self) -> str:
@@ -560,12 +566,12 @@ class AvatarSkillConfig(View[excel.AvatarSkillConfig]):
 
     @functools.cached_property
     def __rated_skill_tree(self) -> list[AvatarSkillTreeConfig]:
-        method = self._game.avatar_skill_tree_config
+        table = self._game.avatar_skill_tree_config
         if self._excel.skill_id // 100 in _LD_AVATAR_ID:
-            method = self._game.avatar_skill_tree_config_ld
+            table = self._game.avatar_skill_tree_config_ld
         points: list[AvatarSkillTreeConfig] = []
         for point_id in self._excel.rated_skill_tree_id:
-            point = method(point_id, 1)
+            point = table.get((point_id, 1))
             assert point is not None
             points.append(point)
         return points
@@ -575,12 +581,12 @@ class AvatarSkillConfig(View[excel.AvatarSkillConfig]):
 
     @functools.cached_property
     def __rated_ranks(self) -> list[AvatarRankConfig]:
-        method = self._game.avatar_rank_config
+        table = self._game.avatar_rank_config
         if self._excel.skill_id // 100 in _LD_AVATAR_ID:
-            method = self._game.avatar_rank_config_ld
+            table = self._game.avatar_rank_config_ld
         ranks: list[AvatarRankConfig] = []
         for rank_id in self._excel.rated_rank_id:
-            rank = method(rank_id)
+            rank = table.get(rank_id)
             assert rank is not None
             ranks.append(rank)
         return ranks
@@ -590,7 +596,11 @@ class AvatarSkillConfig(View[excel.AvatarSkillConfig]):
 
 
 class AvatarSkillTreeConfig(View[excel.AvatarSkillTreeConfig]):
-    ExcelOutput: typing.Final = excel.AvatarSkillTreeConfig
+    Excel: typing.Final = excel.AvatarSkillTreeConfig
+
+    @property
+    def avatar_id(self) -> int:
+        return self._excel.avatar_id
 
     @functools.cached_property
     def name(self) -> str:
@@ -610,12 +620,12 @@ class AvatarSkillTreeConfig(View[excel.AvatarSkillTreeConfig]):
 
     @functools.cached_property
     def __skills(self) -> list[AvatarSkillConfig]:
-        method = self._game.avatar_skill_config
+        table = self._game.avatar_skill_config
         if self._excel.avatar_id in _LD_AVATAR_ID:
-            method = self._game.avatar_skill_config_ld
+            table = self._game.avatar_skill_config_ld
         skills: list[AvatarSkillConfig] = []
         for skill_id in self._excel.level_up_skill_id:
-            skill = method(skill_id, self._excel.level)
+            skill = table.get((skill_id, self._excel.level))
             assert skill is not None
             skills.append(skill)
         return skills
@@ -630,7 +640,7 @@ class AvatarSkillTreeConfig(View[excel.AvatarSkillTreeConfig]):
     def __materials(self):
         result: list[tuple[ItemConfig, int]] = []
         for item_pair in self._excel.material_list:
-            item = self._game.item_config(item_pair.item_id)
+            item = self._game.item_config.get(item_pair.item_id)
             assert item is not None
             result.append((item, item_pair.item_num or 1))
         return result
@@ -678,7 +688,7 @@ class AvatarSkillTreeConfig(View[excel.AvatarSkillTreeConfig]):
 
 
 class StoryAtlas(View[excel.StoryAtlas]):
-    ExcelOutput: typing.Final = excel.StoryAtlas
+    Excel: typing.Final = excel.StoryAtlas
 
     @functools.cached_property
     def story(self) -> str:
@@ -686,7 +696,7 @@ class StoryAtlas(View[excel.StoryAtlas]):
 
 
 class VoiceAtlas(View[excel.VoiceAtlas]):
-    ExcelOutput: typing.Final = excel.VoiceAtlas
+    Excel: typing.Final = excel.VoiceAtlas
 
     @functools.cached_property
     def title(self) -> str:

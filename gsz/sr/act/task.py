@@ -371,7 +371,7 @@ class Task:
             case model.predicate.ByCompareSubMissionState():
                 if predicate.sub_mission_id is None:
                     return ("", "")
-                sub_mission = game.sub_mission(predicate.sub_mission_id)
+                sub_mission = game.sub_mission.get(predicate.sub_mission_id)
                 target = (
                     sub_mission and (sub_mission.target or sub_mission.description) or str(predicate.sub_mission_id)
                 )
@@ -414,7 +414,7 @@ class Task:
     @functools.cached_property
     def __talks(self) -> list[TalkSentenceConfig]:
         if isinstance(self._task, model.task.PlayMultiVoiceTalk):
-            talk = self._game.talk_sentence_config(self._task.talk_sentence_id)
+            talk = self._game.talk_sentence_config.get(self._task.talk_sentence_id)
             assert talk is not None
             return [talk]
         if isinstance(
@@ -428,7 +428,7 @@ class Task:
             | model.task.PlaySimpleTalk,
         ):
             talk_sentences = (
-                self._game.talk_sentence_config(talk.talk_sentence_id)
+                self._game.talk_sentence_config.get(talk.talk_sentence_id)
                 for talk in self._task.simple_talk_list
                 if talk.talk_sentence_id is not None
             )
@@ -453,7 +453,7 @@ class Task:
             elif background.image_path is not None:
                 backgrounds.append(background.image_path)
             elif background.cg_id is not None:
-                cg = self._game.loop_cg_config(background.cg_id)
+                cg = self._game.loop_cg_config.get(background.cg_id)
                 backgrounds.append("" if cg is None else cg.path)
         return backgrounds
 

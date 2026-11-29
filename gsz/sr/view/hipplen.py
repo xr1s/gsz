@@ -8,7 +8,7 @@ from .base import View
 
 
 class ActivityHipplenTrait(View[excel.ActivityHipplenTrait]):
-    ExcelOutput: typing.Final = excel.ActivityHipplenTrait
+    Excel: typing.Final = excel.ActivityHipplenTrait
 
     @functools.cached_property
     def title(self) -> str:
