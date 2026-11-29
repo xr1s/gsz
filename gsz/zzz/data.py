@@ -5,6 +5,7 @@ import enum
 import functools
 import pathlib
 import typing
+import weakref
 
 import pydantic
 
@@ -77,7 +78,8 @@ class file_cfg(typing.Generic[V]):
     def __init__(self, typ: type[V], *file_names: str):
         self.__type = typ
         self.__file_names: tuple[str, ...] = file_names
-        self.__filecfg: dict[int, filecfg.ModelID] | None = None
+        self.__errors: weakref.WeakKeyDictionary[GameData, Exception] = weakref.WeakKeyDictionary()
+        self.__filecfgs: weakref.WeakKeyDictionary[GameData, dict[int, filecfg.ModelID]] = weakref.WeakKeyDictionary()
 
     def __call__(self, method: typing.Callable[..., None]) -> GameDataFunction[V]:
         if len(self.__file_names) == 0:
@@ -92,25 +94,29 @@ class file_cfg(typing.Generic[V]):
         def fn(
             game: GameData, id: int | collections.abc.Iterable[int] | None = None
         ) -> V | collections.abc.Iterable[V] | None:
-            if self.__filecfg is None:
-                path = game.base / "FileCfg"
-                file_names = iter(self.__file_names)
-                file_path = path / (next(file_names) + "TemplateTb.json")
+            if game in self.__errors:
+                raise RuntimeError(f"{method.__name__} 数据加载失败") from self.__errors[game]
+            if game not in self.__filecfgs:
                 try:
-                    while not file_path.exists():
-                        file_path = path / (next(file_names) + ".json")
-                except StopIteration:
-                    self.__filecfg = {}
-                    return iter(()) if id is None or isinstance(id, collections.abc.Iterable) else None
-                finally:
-                    del self.__file_names  # 清理一下方便 GC
-                filecfgs = filecfg.ExpFileCfg[self.__type.FileCfg].model_validate_json(file_path.read_bytes())
-                self.__filecfg = {filecfg.id: filecfg for filecfg in filecfgs.exp_filecfg}
+                    path = game.base / "FileCfg"
+                    file_names = iter(self.__file_names)
+                    file_path = path / (next(file_names) + "TemplateTb.json")
+                    try:
+                        while not file_path.exists():
+                            file_path = path / (next(file_names) + ".json")
+                    except StopIteration:
+                        self.__filecfgs[game] = {}
+                        return iter(()) if id is None or isinstance(id, collections.abc.Iterable) else None
+                    filecfgs = filecfg.ExpFileCfg[self.__type.FileCfg].model_validate_json(file_path.read_bytes())
+                    self.__filecfgs[game] = {filecfg.id: filecfg for filecfg in filecfgs.exp_filecfg}
+                except Exception as exc:
+                    self.__errors[game] = exc
+                    raise
             if id is None:
-                return (self.__type(game, cfg) for cfg in self.__filecfg.values())
+                return (self.__type(game, cfg) for cfg in self.__filecfgs[game].values())
             if isinstance(id, collections.abc.Iterable):
-                return (self.__type(game, self.__filecfg[k]) for k in id)
-            cfg = self.__filecfg.get(id)
+                return (self.__type(game, self.__filecfgs[game][k]) for k in id)
+            cfg = self.__filecfgs[game].get(id)
             return None if cfg is None else self.__type(game, cfg)
 
         return fn

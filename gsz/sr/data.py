@@ -8,6 +8,7 @@ import itertools
 import json
 import pathlib
 import typing
+import weakref
 
 import jinja2
 import pydantic
@@ -95,7 +96,10 @@ class excel_output(typing.Generic[V]):
     def __init__(self, typ: type[V], *file_names: str):
         self.__type = typ
         self.__file_names: tuple[str, ...] = file_names
-        self.__excel_output: dict[int, excel.ModelID] | None = None
+        self.__errors: weakref.WeakKeyDictionary[GameData, Exception] = weakref.WeakKeyDictionary()
+        self.__excel_outputs: weakref.WeakKeyDictionary[GameData, dict[int, excel.ModelID]] = (
+            weakref.WeakKeyDictionary()
+        )
 
     def __call__(self, method: typing.Callable[..., None]) -> GameDataFunction[V]:
         if len(self.__file_names) == 0:
@@ -110,36 +114,40 @@ class excel_output(typing.Generic[V]):
         def fn(
             game: GameData, id: int | collections.abc.Iterable[int] | None = None
         ) -> V | collections.abc.Iterable[V] | None:
-            if self.__excel_output is None:
-                path = game.base / "ExcelOutput"
-                file_names = iter(self.__file_names)
-                file_path = path / (next(file_names) + ".json")
+            if game in self.__errors:
+                raise RuntimeError(f"{method.__name__} 数据加载失败") from self.__errors[game]
+            if game not in self.__excel_outputs:
                 try:
-                    while not file_path.exists():
-                        file_path = path / (next(file_names) + ".json")
-                except StopIteration:
-                    self.__excel_output = {}
-                    return iter(()) if id is None or isinstance(id, collections.abc.Iterable) else None
-                finally:
-                    del self.__file_names  # 清理一下方便 GC
-                # ItemConfigAvatarSkin.json 由于内容仍未上线而数据文件已经存在（尽管之前一直为空）
-                # 可能是清理测试数据缺漏导致出现大量 null（此前 2.3 之前无，可能和修改数据格式有关），额外过滤一下
-                ExcelOutputList = pydantic.TypeAdapter(list[self.__type.ExcelOutput | None])
-                excels = json.loads(file_path.read_bytes())
-                try:
-                    excel_list = ExcelOutputList.validate_python(excels)
-                    self.__excel_output = {config.id: config for config in excel_list if config is not None}
-                except pydantic.ValidationError as exc:
-                    ExcelOutputDict = pydantic.TypeAdapter(dict[int, self.__type.ExcelOutput])
+                    path = game.base / "ExcelOutput"
+                    file_names = iter(self.__file_names)
+                    file_path = path / (next(file_names) + ".json")
                     try:
-                        self.__excel_output = ExcelOutputDict.validate_python(excels)
-                    except pydantic.ValidationError as former_structure_exc:
-                        raise former_structure_exc from exc
+                        while not file_path.exists():
+                            file_path = path / (next(file_names) + ".json")
+                    except StopIteration:
+                        self.__excel_outputs[game] = {}
+                        return iter(()) if id is None or isinstance(id, collections.abc.Iterable) else None
+                    # ItemConfigAvatarSkin.json 由于内容仍未上线而数据文件已经存在（尽管之前一直为空）
+                    # 可能是清理测试数据缺漏导致出现大量 null（此前 2.3 之前无，可能和修改数据格式有关），额外过滤一下
+                    ExcelOutputList = pydantic.TypeAdapter(list[self.__type.ExcelOutput | None])
+                    excels = json.loads(file_path.read_bytes())
+                    try:
+                        excel_list = ExcelOutputList.validate_python(excels)
+                        self.__excel_outputs[game] = {config.id: config for config in excel_list if config is not None}
+                    except pydantic.ValidationError as exc:
+                        ExcelOutputDict = pydantic.TypeAdapter(dict[int, self.__type.ExcelOutput])
+                        try:
+                            self.__excel_outputs[game] = ExcelOutputDict.validate_python(excels)
+                        except pydantic.ValidationError as former_structure_exc:
+                            raise former_structure_exc from exc
+                except Exception as exc:
+                    self.__errors[game] = exc
+                    raise
             if id is None:
-                return (self.__type(game, excel) for excel in self.__excel_output.values())
+                return (self.__type(game, excel) for excel in self.__excel_outputs[game].values())
             if isinstance(id, collections.abc.Iterable):
-                return (self.__type(game, self.__excel_output[k]) for k in id)
-            excel = self.__excel_output.get(id)
+                return (self.__type(game, self.__excel_outputs[game][k]) for k in id)
+            excel = self.__excel_outputs[game].get(id)
             return None if excel is None else self.__type(game, excel)
 
         return fn
@@ -205,7 +213,10 @@ class excel_output_string(typing.Generic[VS]):
     def __init__(self, typ: type[VS], *file_names: str):
         self.__type = typ
         self.__file_names: tuple[str, ...] = file_names
-        self.__excel_output: dict[str, excel.ModelStringID] | None = None
+        self.__errors: weakref.WeakKeyDictionary[GameData, Exception] = weakref.WeakKeyDictionary()
+        self.__excel_outputs: weakref.WeakKeyDictionary[GameData, dict[str, excel.ModelStringID]] = (
+            weakref.WeakKeyDictionary()
+        )
 
     def __call__(self, method: typing.Callable[..., None]) -> GameDataStringFunction[VS]:
         if len(self.__file_names) == 0:
@@ -216,24 +227,30 @@ class excel_output_string(typing.Generic[VS]):
         @typing.overload
         def fn(game: GameData, id: str) -> VS | None: ...
         def fn(game: GameData, id: str | None = None) -> VS | collections.abc.Iterable[VS] | None:
-            if self.__excel_output is None:
-                path = game.base / "ExcelOutput"
-                file_names = iter(self.__file_names)
-                file_path = path / (next(file_names) + ".json")
+            if game in self.__errors:
+                raise RuntimeError(f"{method.__name__} 数据加载失败") from self.__errors[game]
+            if game not in self.__excel_outputs:
                 try:
-                    while not file_path.exists():
-                        file_path = path / (next(file_names) + ".json")
-                except StopIteration:
-                    self.__excel_output = {}
-                    return None
-                finally:
-                    del self.__file_names  # 清理一下方便 GC
-                ExcelOutputList = pydantic.TypeAdapter(list[self.__type.ExcelOutput])
-                excels = json.loads(file_path.read_bytes())
-                self.__excel_output = {config.id: config for config in ExcelOutputList.validate_python(excels)}
+                    path = game.base / "ExcelOutput"
+                    file_names = iter(self.__file_names)
+                    file_path = path / (next(file_names) + ".json")
+                    try:
+                        while not file_path.exists():
+                            file_path = path / (next(file_names) + ".json")
+                    except StopIteration:
+                        self.__excel_outputs[game] = {}
+                        return None
+                    ExcelOutputList = pydantic.TypeAdapter(list[self.__type.ExcelOutput])
+                    excels = json.loads(file_path.read_bytes())
+                    self.__excel_outputs[game] = {
+                        config.id: config for config in ExcelOutputList.validate_python(excels)
+                    }
+                except Exception as exc:
+                    self.__errors[game] = exc
+                    raise
             if id is None:
-                return (self.__type(game, excel) for excel in self.__excel_output.values())
-            excel = self.__excel_output.get(id)
+                return (self.__type(game, excel) for excel in self.__excel_outputs[game].values())
+            excel = self.__excel_outputs[game].get(id)
             return None if excel is None else self.__type(game, excel)
 
         return fn
@@ -310,7 +327,10 @@ class excel_output_main_sub(typing.Generic[MSV]):
     def __init__(self, typ: type[MSV], *file_names: str):
         self.__type = typ
         self.__file_names: tuple[str, ...] = file_names
-        self.__excel_output: dict[int, list[excel.ModelMainSubID]] | None = None
+        self.__errors: weakref.WeakKeyDictionary[GameData, Exception] = weakref.WeakKeyDictionary()
+        self.__excel_outputs: weakref.WeakKeyDictionary[GameData, dict[int, list[excel.ModelMainSubID]]] = (
+            weakref.WeakKeyDictionary()
+        )
 
     def __call__(self, method: typing.Callable[..., None]) -> GameDataMainSubFunction[MSV]:
         if len(self.__file_names) == 0:
@@ -325,44 +345,50 @@ class excel_output_main_sub(typing.Generic[MSV]):
         def fn(
             game: GameData, main_id: int | None = None, sub_id: int | None = None
         ) -> MSV | collections.abc.Iterable[MSV] | None:
-            if self.__excel_output is None:
-                path = game.base / "ExcelOutput"
-                file_names = iter(self.__file_names)
-                file_path = path / (next(file_names) + ".json")
+            if game in self.__errors:
+                raise RuntimeError(f"{method.__name__} 数据加载失败") from self.__errors[game]
+            if game not in self.__excel_outputs:
                 try:
-                    while not file_path.exists():
-                        file_path = path / (next(file_names) + ".json")
-                except StopIteration:
-                    self.__excel_output = {}
-                    return iter(()) if main_id is None or sub_id is None else None
-                finally:
-                    del self.__file_names  # 清理一下方便 GC
-                ExcelOutputList = pydantic.TypeAdapter(list[self.__type.ExcelOutput | None])
-                excels = json.loads(file_path.read_bytes())
-                try:
-                    excel_list = ExcelOutputList.validate_python(excels)
-                    self.__excel_output = collections.defaultdict(list)
-                    for excel in filter(None, excel_list):
-                        self.__excel_output[excel.main_id].append(excel)
-                except pydantic.ValidationError as exc:
-                    ExcelOutputDict = pydantic.TypeAdapter(dict[int, dict[int, self.__type.ExcelOutput]])
+                    path = game.base / "ExcelOutput"
+                    file_names = iter(self.__file_names)
+                    file_path = path / (next(file_names) + ".json")
                     try:
-                        excel_dict = ExcelOutputDict.validate_python(excels)
-                    except pydantic.ValidationError as former_structure_exc:
-                        raise former_structure_exc from exc
-                    self.__excel_output = {main_id: list(excel.values()) for main_id, excel in excel_dict.items()}
+                        while not file_path.exists():
+                            file_path = path / (next(file_names) + ".json")
+                    except StopIteration:
+                        self.__excel_outputs[game] = {}
+                        return iter(()) if main_id is None or sub_id is None else None
+                    ExcelOutputList = pydantic.TypeAdapter(list[self.__type.ExcelOutput | None])
+                    excels = json.loads(file_path.read_bytes())
+                    try:
+                        excel_list = ExcelOutputList.validate_python(excels)
+                        self.__excel_outputs[game] = collections.defaultdict(list)
+                        for excel in filter(None, excel_list):
+                            self.__excel_outputs[game][excel.main_id].append(excel)
+                    except pydantic.ValidationError as exc:
+                        ExcelOutputDict = pydantic.TypeAdapter(dict[int, dict[int, self.__type.ExcelOutput]])
+                        try:
+                            excel_dict = ExcelOutputDict.validate_python(excels)
+                        except pydantic.ValidationError as former_structure_exc:
+                            raise former_structure_exc from exc
+                        self.__excel_outputs[game] = {
+                            main_id: list(excel.values()) for main_id, excel in excel_dict.items()
+                        }
+                except Exception as exc:
+                    self.__errors[game] = exc
+                    raise
             match main_id, sub_id:
                 case None, None:
-                    excels = self.__excel_output.values()
+                    excels = self.__excel_outputs[game].values()
                     return (self.__type(game, excel) for excel in itertools.chain.from_iterable(excels))
                 case main_id, None:
-                    return (self.__type(game, excel) for excel in self.__excel_output.get(main_id, ()))
+                    return (self.__type(game, excel) for excel in self.__excel_outputs[game].get(main_id, ()))
                 case None, sub_id:
                     raise ValueError("main_id cannot be none when sub_id is not None")
                 case main_id, sub_id:
                     gen = (
                         self.__type(game, excel)
-                        for excel in self.__excel_output.get(main_id, ())
+                        for excel in self.__excel_outputs[game].get(main_id, ())
                         if excel.sub_id == sub_id
                     )
                     return next(gen, None)
@@ -401,19 +427,28 @@ class excel_output_name(typing.Generic[NV]):
     def __init__(self, typ: type[NV], method: GameDataFunction[NV] | GameDataMainSubFunction[NV]):
         self.__type = typ
         self.__method = method
-        self.__excel_output: dict[str, list[excel.ModelID | excel.ModelMainSubID]] | None = None
+        self.__errors: weakref.WeakKeyDictionary[GameData, Exception] = weakref.WeakKeyDictionary()
+        self.__excel_outputs: weakref.WeakKeyDictionary[
+            GameData, dict[str, list[excel.ModelID | excel.ModelMainSubID]]
+        ] = weakref.WeakKeyDictionary()
 
     def __call__(self, _method: typing.Callable[..., None]) -> typing.Callable[[GameData, str], list[NV]]:
         def fn(game: GameData, name: str) -> list[NV]:
-            if self.__excel_output is None:
-                self.__excel_output = {}
-                for view in self.__method(game):
-                    excel = view._excel  # pyright: ignore[reportPrivateUsage]
-                    if view.name in self.__excel_output:
-                        self.__excel_output[view.name].append(excel)
-                    else:
-                        self.__excel_output[view.name] = [excel]
-            excel_list = self.__excel_output.get(name)
+            if game in self.__errors:
+                raise RuntimeError(f"{_method.__name__} 数据加载失败") from self.__errors[game]
+            if game not in self.__excel_outputs:
+                try:
+                    self.__excel_outputs[game] = {}
+                    for view in self.__method(game):
+                        excel = view._excel  # pyright: ignore[reportPrivateUsage]
+                        if view.name in self.__excel_outputs[game]:
+                            self.__excel_outputs[game][view.name].append(excel)
+                        else:
+                            self.__excel_outputs[game][view.name] = [excel]
+                except Exception as exc:
+                    self.__errors[game] = exc
+                    raise
+            excel_list = self.__excel_outputs[game].get(name)
             return [] if excel_list is None else [self.__type(game, excel) for excel in excel_list]
 
         return fn
