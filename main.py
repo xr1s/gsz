@@ -248,7 +248,7 @@ class Main:
         assert isinstance(self.__game, gsz.zzz.GameData), "`--base <ZenlessData> message` required"
         if contacts_name is not None:
             assert isinstance(contacts_name, str)
-        for npc in self.__game.message_npc():
+        for npc in self.__game.message_npc.all():
             if contacts_name is not None and self.__formatter.format(npc.name) != contacts_name:
                 continue
             print(npc.wiki(), end="\n\n")
@@ -405,7 +405,7 @@ class Main:
     def inter_knot(self):
         """TODO: 结构化、完成 ZZZ BWiki 补充后改为模板"""
         assert isinstance(self.__game, gsz.zzz.GameData), "`--base <ZenlessData> inter-knot` required"
-        for post in self.__game.inter_knot_config():
+        for post in self.__game.inter_knot_config.all():
             print("#" * 80)
             print(f"\x1b[1m{post.title}\x1b[m", end=" ")
             print("<!--", post.id, end=" ")

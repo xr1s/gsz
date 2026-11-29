@@ -20,99 +20,103 @@ if typing.TYPE_CHECKING:
 
 
 class DirectoryConfig(View[filecfg.DirectoryConfig]):
-    FileCfg: typing.Final = filecfg.DirectoryConfig
+    Excel: typing.Final = filecfg.DirectoryConfig
 
     @functools.cached_property
     def __partner(self) -> PartnerConfig:
-        partner = self._game.partner_config(self._filecfg.partner_id)
+        partner = self._game.partner_config.get(self._excel.partner_id)
         assert partner is not None
         return partner
 
     def partner(self) -> PartnerConfig:
         from .partner import PartnerConfig
 
-        return PartnerConfig(self._game, self.__partner._filecfg)
+        return PartnerConfig(self._game, self.__partner._excel)
 
 
 class MessageConfig(View[filecfg.MessageConfig]):
-    FileCfg: typing.Final = filecfg.MessageConfig
+    Excel: typing.Final = filecfg.MessageConfig
+
+    @property
+    def group_id(self) -> int:
+        return self._excel.group_id
 
     @property
     def id(self) -> int:
-        return self._filecfg.id_
+        return self._excel.id_
 
     @functools.cached_property
     def text(self) -> str | None:
         """文本消息，保证有文本时无选项，有选项时无文本"""
-        return self._game.text(self._filecfg.text) if self._filecfg.text != "" else None
+        return self._game.text(self._excel.text) if self._excel.text != "" else None
 
     @functools.cached_property
     def image(self) -> str | None:
         """文本消息，保证有文本时无选项，有选项时无文本"""
-        return self._filecfg.image if self._filecfg.image != "" else None
+        return self._excel.image if self._excel.image != "" else None
 
     @functools.cached_property
     def voice(self) -> str | None:
-        return self._filecfg.voice if self._filecfg.voice != "" else None
+        return self._excel.voice if self._excel.voice != "" else None
 
     @property
     def segment(self) -> int:
-        return self._filecfg.segment
+        return self._excel.segment
 
     @functools.cached_property
     def option_1(self) -> str | None:
-        return self._game.text(self._filecfg.option_1) if self._filecfg.option_1 != "" else None
+        return self._game.text(self._excel.option_1) if self._excel.option_1 != "" else None
 
     @functools.cached_property
     def option_2(self) -> str | None:
-        return self._game.text(self._filecfg.option_2) if self._filecfg.option_2 != "" else None
+        return self._game.text(self._excel.option_2) if self._excel.option_2 != "" else None
 
     @functools.cached_property
     def option_long_1(self) -> str | None:
         """选择对应选项后实际回复的消息正文，可能和选项本身文本相同"""
-        return self._game.text(self._filecfg.option_long_1) if self._filecfg.option_long_1 != "" else None
+        return self._game.text(self._excel.option_long_1) if self._excel.option_long_1 != "" else None
 
     @functools.cached_property
     def option_long_2(self) -> str | None:
         """选择对应选项后实际回复的消息正文，可能和选项本身文本相同"""
-        return self._game.text(self._filecfg.option_long_2) if self._filecfg.option_long_2 != "" else None
+        return self._game.text(self._excel.option_long_2) if self._excel.option_long_2 != "" else None
 
     @functools.cached_property
     def option_successor_1(self) -> int | None:
-        return self._filecfg.option_successor_1 if self._filecfg.option_successor_1 != 0 else None
+        return self._excel.option_successor_1 if self._excel.option_successor_1 != 0 else None
 
     @functools.cached_property
     def option_successor_2(self) -> int | None:
-        return self._filecfg.option_successor_2 if self._filecfg.option_successor_2 != 0 else None
+        return self._excel.option_successor_2 if self._excel.option_successor_2 != 0 else None
 
     @functools.cached_property
     def __directory(self) -> DirectoryConfig | None:
-        return self._game.directory_config(self._filecfg.sender_id)
+        return self._game.directory_config.get(self._excel.sender_id)
 
     def directory(self) -> DirectoryConfig | None:
         """自机角色特有的短信联系人页面，包含一些角色性格的备忘录"""
-        return DirectoryConfig(self._game, self.__directory._filecfg) if self.__directory is not None else None
+        return DirectoryConfig(self._game, self.__directory._excel) if self.__directory is not None else None
 
     @functools.cached_property
     def __npc(self) -> MessageNPC | None:
-        return self._game.message_npc(self._filecfg.sender_id)
+        return self._game.message_npc.get(self._excel.sender_id)
 
     def npc(self) -> MessageNPC | None:
-        return MessageNPC(self._game, self.__npc._filecfg) if self.__npc is not None else None
+        return MessageNPC(self._game, self.__npc._excel) if self.__npc is not None else None
 
     @functools.cached_property
     def sender_name(self) -> str | None:
-        if self._filecfg.sender_id == 998:
+        if self._excel.sender_id == 998:
             return "匿名"
-        if self._filecfg.sender_id in {0, 999}:
+        if self._excel.sender_id in {0, 999}:
             return "兄妹"
         return self.__npc.name if self.__npc is not None else None
 
     @functools.cached_property
     def sender_icon(self) -> str | None:
-        if self._filecfg.sender_id == 998:
+        if self._excel.sender_id == 998:
             return "匿名"
-        if self._filecfg.sender_id in {0, 999}:
+        if self._excel.sender_id in {0, 999}:
             return "兄妹"
         return self.__npc.icon if self.__npc is not None else None
 
@@ -139,11 +143,11 @@ class _Message(MessageConfig):
 
     @property
     def is_option(self) -> bool:
-        return self._filecfg.type is message.Type.Option or self._filecfg.type is message.Type.ImageOption
+        return self._excel.type is message.Type.Option or self._excel.type is message.Type.ImageOption
 
     @property
     def is_mission(self) -> bool:
-        return self._filecfg.type is message.Type.Mission
+        return self._excel.type is message.Type.Mission
 
     @property
     def is_option_root(self) -> bool:
@@ -155,13 +159,13 @@ class _Message(MessageConfig):
             assert self.neighbours is not None
             return self.neighbours
         successor: _Message | None = None
-        if not self.is_option and self._filecfg.successor == 0:
+        if not self.is_option and self._excel.successor == 0:
             # 非选项且 successor == 0 的情况，就是找同一个 segment 更后一条 Message
             segment = [message for message in self.group if message.segment == self.segment]
-            index = next(k for k, msg in enumerate(segment) if msg._filecfg.id_ == self._filecfg.id_)
+            index = next(k for k, msg in enumerate(segment) if msg._excel.id_ == self._excel.id_)
             successor = segment[index + 1] if index < len(segment) - 1 else None
         else:
-            successors = (self._filecfg.successor, self._filecfg.option_successor_1, self._filecfg.option_successor_2)
+            successors = (self._excel.successor, self._excel.option_successor_1, self._excel.option_successor_2)
             successor_segment = successors[self.option_index]
             if successor_segment != 0:
                 # 仍然有可能为空，也许是测试数据
@@ -183,11 +187,11 @@ class _Message(MessageConfig):
             return True  # 同对象
         if self._game is not other._game:
             return False
-        if self._filecfg.group_id != other._filecfg.group_id:
+        if self._excel.group_id != other._excel.group_id:
             return False  # 排除两个不在同一系列短信中的情况
         if self.is_option_root != other.is_option_root:
             return False  # 排除一个是选项根，一个是正文的情况
-        if self._filecfg is other._filecfg or self._filecfg.id_ == other._filecfg.id_:
+        if self._excel is other._excel or self._excel.id_ == other._excel.id_:
             # 如果是同一个对象，看看是不是指向同一句话
             # 就是在是选项的情况下，检查是不是都是开始或者都是同一个分支
             # 如果是正文，那同一个对象肯定相等
@@ -220,7 +224,7 @@ class _Message(MessageConfig):
 
     @functools.cached_property
     def __hash_cache(self) -> int:
-        if self.is_option_root and self._filecfg.option_2 == "":
+        if self.is_option_root and self._excel.option_2 == "":
             return hash((self.option_1, self.successors[0]))
         if self.is_option_root:
             return hash((self.option_1, self.option_2, self.successors[0], self.successors[1]))
@@ -235,22 +239,26 @@ class _Message(MessageConfig):
 
 
 class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
-    FileCfg: typing.Final = filecfg.MessageGroupConfig
+    Excel: typing.Final = filecfg.MessageGroupConfig
+
+    @property
+    def contact_id(self) -> int:
+        return self._excel.contact_id
 
     @property
     def id(self) -> int:
-        return self._filecfg.id
+        return self._excel.id
 
     @functools.cached_property
     def __directory(self) -> DirectoryConfig | None:
-        return self._game.directory_config(self._filecfg.contact_id)
+        return self._game.directory_config.get(self._excel.contact_id)
 
     def directory(self) -> DirectoryConfig | None:
-        return None if self.__directory is None else DirectoryConfig(self._game, self.__directory._filecfg)
+        return None if self.__directory is None else DirectoryConfig(self._game, self.__directory._excel)
 
     @functools.cached_property
     def __npc(self) -> MessageNPC | None:
-        return self._game.message_npc(self._filecfg.contact_id)
+        return self._game.message_npc.get(self._excel.contact_id)
 
     @functools.cached_property
     def contact_name(self) -> str:
@@ -261,7 +269,8 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
     @functools.cached_property
     def __messages(self) -> list[_Message]:
         messages: list[_Message] = []
-        for msg in self._game._messages_of_group.get(self._filecfg.id, ()):  # pyright: ignore[reportPrivateUsage]
+        for config in self._game.message_config_by_group.get(self._excel.id):
+            msg = config._excel
             node = _Message(self._game, msg)
             neighbours: list[_Message] = []
             if msg.option_1 != "":
@@ -279,15 +288,15 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
     @functools.cached_property
     def __quests(self) -> list[QuestConfig]:
         return list(
-            self._game.quest_config(
-                quest_id for quest_id in self._filecfg.quest_ids if quest_id not in self.__MISSING_QUEST
+            self._game.quest_config.get_many(
+                quest_id for quest_id in self._excel.quest_ids if quest_id not in self.__MISSING_QUEST
             )
         )
 
     def quests(self) -> collections.abc.Iterable[QuestConfig]:
         from .quest import QuestConfig
 
-        return (QuestConfig(self._game, quest._filecfg) for quest in self.__quests)
+        return (QuestConfig(self._game, quest._excel) for quest in self.__quests)
 
     @property
     def __formatter(self) -> Formatter:
@@ -297,7 +306,7 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
     def __segments(self) -> dict[int, list[_Message]]:
         segments: dict[int, list[_Message]] = {}
         for msg in self.__messages:
-            segment = msg._filecfg.segment
+            segment = msg._excel.segment
             if segment in segments:
                 segments[segment].append(msg)
             else:
@@ -308,24 +317,24 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
         """找到公共后继，主要为了找到选项终点合并后续重复项"""
         if message.confluence is not _uninit:
             return message.confluence  # pyright: ignore[reportReturnType]
-        if message._filecfg.option_1 == "":  # 非选项短信，直接找 successor 字段，若无则找同段下一个
-            if message._filecfg.successor != 0:
-                confluence = self.__segments.get(message._filecfg.successor)
+        if message._excel.option_1 == "":  # 非选项短信，直接找 successor 字段，若无则找同段下一个
+            if message._excel.successor != 0:
+                confluence = self.__segments.get(message._excel.successor)
                 message.confluence = confluence[0] if confluence is not None else None
                 return message.confluence
-            segments = self.__segments[message._filecfg.segment]
+            segments = self.__segments[message._excel.segment]
             index = next(index for index, msg in enumerate(segments) if msg.id == message.id)
             message.confluence = segments[index + 1] if index < len(segments) - 1 else None
             return message.confluence
         if message.option_index != 0:  # 含选项选择，且已经走到了选项对话处，找 successor 字段
-            successors = (message._filecfg.option_successor_1, message._filecfg.option_successor_2)
+            successors = (message._excel.option_successor_1, message._excel.option_successor_2)
             successor = successors[message.option_index - 1]
             if successor == 0:
                 return None
             successor_segment = self.__segments.get(successor)
             message.confluence = successor_segment[0] if successor_segment is not None else None
             return message.confluence
-        if message._filecfg.option_2 == "":  # 单选项选择，直接将选项对话作为下一个
+        if message._excel.option_2 == "":  # 单选项选择，直接将选项对话作为下一个
             assert message.neighbours is not None
             message.confluence = message.neighbours[0]
             return message.confluence
@@ -395,11 +404,11 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
         next_indent = indent + "  "
         _ = wiki.write(indent)
         _ = wiki.write("{{敲敲选项")
-        if item._filecfg.type is message.Type.ImageOption:
+        if item._excel.type is message.Type.ImageOption:
             _ = wiki.write("|表情")
         _ = wiki.write(indent)
         _ = wiki.write("|选项1=")
-        option_1 = item.option_1 if item._filecfg.type is message.Type.Option else item._filecfg.option_1
+        option_1 = item.option_1 if item._excel.type is message.Type.Option else item._excel.option_1
         _ = wiki.write(self.__formatter.format(option_1))
         if item.successors[0] != confluence:
             _ = wiki.write(indent)
@@ -407,7 +416,7 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
             self.__wiki_iter_message(wiki, next_indent, item.successors[0], confluence)
         _ = wiki.write(indent)
         _ = wiki.write("|选项2=")
-        option_2 = item.option_2 if item._filecfg.type is message.Type.Option else item._filecfg.option_2
+        option_2 = item.option_2 if item._excel.type is message.Type.Option else item._excel.option_2
         _ = wiki.write(self.__formatter.format(option_2))
         if item.successors[1] != confluence:
             _ = wiki.write(indent)
@@ -450,9 +459,7 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
         _ = wiki.write("\n|名称=")
         name = "<未知>"
         if self.__npc is not None:
-            name = (
-                self.__npc.name if self.__npc._filecfg.id_ not in {0, 999} else "{{敲敲主角|哲|铃}}{{敲敲主角|铃|哲}}"
-            )
+            name = self.__npc.name if self.__npc._excel.id_ not in {0, 999} else "{{敲敲主角|哲|铃}}{{敲敲主角|铃|哲}}"
         _ = wiki.write(name)
         _ = wiki.write("\n|版本=")
         _ = wiki.write("\n|排序=")
@@ -462,22 +469,19 @@ class MessageGroupConfig(View[filecfg.MessageGroupConfig]):
 
 
 class MessageNPC(View[filecfg.MessageNPC]):
-    FileCfg: typing.Final = filecfg.MessageNPC
+    Excel: typing.Final = filecfg.MessageNPC
 
     @functools.cached_property
     def name(self) -> str:
-        return self._game.text(self._filecfg.name)
+        return self._game.text(self._excel.name)
 
     @property
     def icon(self) -> str:
-        return self._filecfg.icon
+        return self._excel.icon
 
     @functools.cached_property
     def __groups(self) -> collections.abc.Sequence[MessageGroupConfig]:
-        groups = self._game._message_group_of_contact.get(self._filecfg.id_)  # pyright: ignore[reportPrivateUsage]
-        if groups is None:
-            return ()
-        return [MessageGroupConfig(self._game, group) for group in groups]
+        return self._game.message_group_config_by_contact.get(self._excel.id_)
 
     def wiki(self) -> str:
         wiki = io.StringIO()
@@ -485,13 +489,13 @@ class MessageNPC(View[filecfg.MessageNPC]):
         _ = wiki.write(self.name)
         _ = wiki.write("\n|@category=敲敲头像")
         _ = wiki.write("\n|名称=")
-        _ = wiki.write(self.name if self._filecfg.id_ not in {0, 999} else "{{敲敲主角|哲|铃}}{{敲敲主角|铃|哲}}")
+        _ = wiki.write(self.name if self._excel.id_ not in {0, 999} else "{{敲敲主角|哲|铃}}{{敲敲主角|铃|哲}}")
         _ = wiki.write("\n|阵营=\n|排序=")  # TODO
         _ = wiki.write("\n}}")
         for group in self.__groups:
             _ = wiki.write("\n\n{{敲敲数据\n|标题=")
             _ = wiki.write("\n|名称=")
-            _ = wiki.write(self.name if self._filecfg.id_ not in {0, 999} else "{{敲敲主角|哲|铃}}{{敲敲主角|铃|哲}}")
+            _ = wiki.write(self.name if self._excel.id_ not in {0, 999} else "{{敲敲主角|哲|铃}}{{敲敲主角|铃|哲}}")
             _ = wiki.write("\n|版本=")
             _ = wiki.write("\n|排序=")
             _ = wiki.write("\n|内容=")

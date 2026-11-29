@@ -8,12 +8,12 @@ from .base import View
 
 
 class PartnerConfig(View[filecfg.PartnerConfig]):
-    FileCfg: typing.Final = filecfg.PartnerConfig
+    Excel: typing.Final = filecfg.PartnerConfig
 
     @functools.cached_property
     def name(self) -> str:
-        return self._game.text(self._filecfg.name)
+        return self._game.text(self._excel.name)
 
     @property
     def icon(self) -> str:
-        return self._filecfg.icon
+        return self._excel.icon

@@ -6,24 +6,24 @@ from .base import View
 
 
 class QuestConfig(View[filecfg.QuestConfig]):
-    FileCfg: typing.Final = filecfg.QuestConfig
+    Excel: typing.Final = filecfg.QuestConfig
 
     @property
     def id(self) -> int:
-        return self._filecfg.id_
+        return self._excel.id_
 
     @functools.cached_property
     def name(self) -> str:
-        return self._game.text(self._filecfg.name)
+        return self._game.text(self._excel.name)
 
     @functools.cached_property
     def desc(self) -> str:
-        return self._game.text(self._filecfg.desc)
+        return self._game.text(self._excel.desc)
 
     @functools.cached_property
     def target(self) -> str:
-        return self._game.text(self._filecfg.target)
+        return self._game.text(self._excel.target)
 
     @functools.cached_property
     def finish_desc(self) -> str:
-        return self._game.text(self._filecfg.finish_dec)
+        return self._game.text(self._excel.finish_dec)

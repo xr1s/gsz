@@ -19,6 +19,10 @@ class ModelID(abc.ABC, Model):
     @abc.abstractmethod
     def id(self) -> int: ...
 
+    @property
+    def key(self) -> int:
+        return self.id
+
 
 Text = str
 
