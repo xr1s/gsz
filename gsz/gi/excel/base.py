@@ -63,11 +63,19 @@ class ModelID(abc.ABC, Model):
     @abc.abstractmethod
     def id(self) -> int: ...
 
+    @property
+    def key(self) -> int:
+        return self.id
+
 
 class ModelStringID(abc.ABC, Model):
     @property
     @abc.abstractmethod
     def id(self) -> str: ...
+
+    @property
+    def key(self) -> str:
+        return self.id
 
 
 class ModelMainSubID(abc.ABC, Model):
@@ -78,6 +86,10 @@ class ModelMainSubID(abc.ABC, Model):
     @property
     @abc.abstractmethod
     def sub_id(self) -> int: ...
+
+    @property
+    def key(self) -> tuple[int, int]:
+        return (self.main_id, self.sub_id)
 
 
 class TextHash(Model):

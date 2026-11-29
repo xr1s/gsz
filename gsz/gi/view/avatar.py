@@ -12,7 +12,7 @@ if typing.TYPE_CHECKING:
 
 
 class Avatar(View[excel.Avatar]):
-    ExcelBinOutput: typing.Final = excel.Avatar
+    Excel: typing.Final = excel.Avatar
 
     @property
     def id(self) -> int:
@@ -53,7 +53,7 @@ class Avatar(View[excel.Avatar]):
 
     @functools.cached_property
     def __skill_depot(self) -> AvatarSkillDepot:
-        skill_depot = self._game.avatar_skill_depot(self._excel.skill_depot_id)
+        skill_depot = self._game.avatar_skill_depot.get(self._excel.skill_depot_id)
         assert skill_depot is not None
         return skill_depot
 
@@ -62,7 +62,7 @@ class Avatar(View[excel.Avatar]):
 
 
 class AvatarSkill(View[excel.AvatarSkill]):
-    ExcelBinOutput: typing.Final = excel.AvatarSkill
+    Excel: typing.Final = excel.AvatarSkill
 
     @functools.cached_property
     def name(self) -> str:
@@ -74,18 +74,18 @@ class AvatarSkill(View[excel.AvatarSkill]):
 
 
 class AvatarSkillDepot(View[excel.AvatarSkillDepot]):
-    ExcelBinOutput: typing.Final = excel.AvatarSkillDepot
+    Excel: typing.Final = excel.AvatarSkillDepot
 
     @functools.cached_property
     def __skills(self) -> tuple[AvatarSkill, ...]:
-        return tuple(self._game.avatar_skill(filter(None, self._excel.skills)))
+        return tuple(self._game.avatar_skill.get_many(filter(None, self._excel.skills)))
 
     def skills(self) -> collections.abc.Iterable[AvatarSkill]:
         return (AvatarSkill(self._game, skill._excel) for skill in self.__skills)
 
     @functools.cached_property
     def __energy_skill(self) -> AvatarSkill | None:  # 只有测试数据和主角是 None
-        return self._game.avatar_skill(self._excel.energy_skill)
+        return self._game.avatar_skill.get(self._excel.energy_skill)
 
     def energy_skill(self) -> AvatarSkill | None:  # 只有测试数据和主角是 None
         return AvatarSkill(self._game, self.__energy_skill._excel) if self.__energy_skill is not None else None

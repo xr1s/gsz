@@ -13,7 +13,7 @@ if typing.TYPE_CHECKING:
 
 
 class Npc(View[excel.Npc]):
-    ExcelBinOutput: typing.Final = excel.Npc
+    Excel: typing.Final = excel.Npc
 
     @property
     def id(self) -> int:
@@ -23,7 +23,7 @@ class Npc(View[excel.Npc]):
     def __avatar(self) -> avatar.Avatar | None:
         if self._excel.avatar_id == 0:
             return None
-        avatar = self._game.avatar(self._excel.avatar_id)
+        avatar = self._game.avatar.get(self._excel.avatar_id)
         assert avatar is not None
         return avatar
 
