@@ -23,18 +23,6 @@ import gsz.sr.view
 import gsz.zzz
 
 
-def confirm_excel_objects_validate_no_error(game: gsz.sr.GameData):
-    for val in dir(game):
-        if val in ("_GameData__text_map", "text", "base"):
-            continue
-        if val.startswith("_"):
-            continue
-        if val.endswith("_name"):
-            continue
-        print(val)
-        getattr(game, val)()
-
-
 @typing.final
 class Main:
     def __init__(self, base: pathlib.Path | str | None = None):
