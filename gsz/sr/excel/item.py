@@ -59,6 +59,8 @@ class SubType(enum.Enum):
     3.5 新增，从 SubType.Material 拆出来的
     对应 MainType 为 Material
     """
+    AvatarExRankMaterial = "AvatarExRankMaterial"
+    """奇缘星魂，4.7 新增"""
     AvatarRank = "AvatarRank"
     """
     大世界凝滞虚影掉落的角色突破素材
@@ -133,6 +135,8 @@ class SubType(enum.Enum):
     3.5 新增，从 SubType.Material 拆出来的
     对应 MainType 为 Material
     """
+    Fiat = "Fiat"
+    """星际幻宠相关礼券，4.7 新增"""
     FightFestSkill = "FightFestSkill"
     """
     星天演武仪典技能和饮料
@@ -335,6 +339,8 @@ class Rarity(enum.Enum):
 class UseMethod(enum.Enum):
     Anniv3rdLiveItem = "Anniv3rdLiveItem"
     """三周年活动道具，4.2 新增"""
+    AsatPramadDiceItem = "AsatPramadDiceItem"
+    """归寂的头, 4.6 新增"""
     AutoConversionItem = "AutoConversionItem"
     """自动转换为图鉴等道具. 目前有图书, 聊天框, 黄金与机械骰面, 手机主题四种."""
     BPUnlock128 = "BPUnlock128"
