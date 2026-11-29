@@ -52,6 +52,7 @@ select = [
     "PT", # flake8-pytest-style
     "ASYNC", # flake8-async
     "TCH", # flake8-type-checking
+    "TID253", # banned-module-level-imports
     "SLOT", # flake8-slots-slot
     "PYI", # flake8-pyi
     "Q", # flake8-quotes
@@ -79,6 +80,13 @@ ignore = [
     "TRY400", #  Use logging.exception instead of logging.xxxx
     "ISC001", #  The following rule may cause conflicts when used with the formatter: ISC001
 ]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# Importing gsz.sr.act takes seconds, so it must be imported lazily inside functions
+banned-module-level-imports = ["gsz.sr.act"]
+
+[tool.ruff.lint.per-file-ignores]
+"gsz/sr/act/**" = ["TID253"]
 
 [dependency-groups]
 dev = [
