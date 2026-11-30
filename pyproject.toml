@@ -17,7 +17,7 @@ dependencies = [
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["*"]
+include = ["gsz", "gsz.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
@@ -90,6 +90,6 @@ banned-module-level-imports = ["gsz.sr.act"]
 
 [dependency-groups]
 dev = [
-    "fire>=0.7.0",
     "pytest>=8.3.5",
+    "tyro>=1.0.17",
 ]

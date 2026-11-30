@@ -1,27 +1,29 @@
-import argparse
 import collections.abc
 import dataclasses
 import itertools
 import pathlib
-import sys
 import typing
 
 import httpx
 import pydantic
 
+import gsz.format
+import gsz.sr
 import gsz.sr.excel
 import gsz.sr.view
+
+from ..context import Context
 
 T = typing.TypeVar("T")
 
 
-class Data(pydantic.BaseModel, typing.Generic[T]):
+class ApiResponse(pydantic.BaseModel, typing.Generic[T]):
     retcode: int
     message: str
     data: T
 
 
-class AchievementSeries(pydantic.BaseModel):
+class ApiAchievementSeries(pydantic.BaseModel):
     series_id: int
     name: str
     icon: pydantic.AnyHttpUrl
@@ -29,7 +31,7 @@ class AchievementSeries(pydantic.BaseModel):
     max: int
 
 
-class Achievement(pydantic.BaseModel):
+class ApiAchievement(pydantic.BaseModel):
     id: int
     icon: pydantic.AnyHttpUrl
     title: str
@@ -41,45 +43,18 @@ class Achievement(pydantic.BaseModel):
     is_favour: bool
     rarity: gsz.sr.excel.achievement.Rarity
     is_hide: bool
-    sub_achievements: tuple["Achievement", ...]
+    sub_achievements: tuple["ApiAchievement", ...]
 
 
-class CultivateAchievement(pydantic.BaseModel):
-    achievement_series_list: tuple[AchievementSeries, ...]
-    achievement_list: tuple[Achievement, ...]
+class ApiCultivateAchievement(pydantic.BaseModel):
+    achievement_series_list: tuple[ApiAchievementSeries, ...]
+    achievement_list: tuple[ApiAchievement, ...]
 
 
-def parse_arguments():
-    @dataclasses.dataclass
-    class Arguments:
-        game: gsz.sr.GameData
-        e_hkrpg_token: str
-        series: gsz.sr.view.AchievementSeries | None
-
-    parser = argparse.ArgumentParser()
-    _ = parser.add_argument("--base", type=pathlib.Path)
-    _ = parser.add_argument("--e-hkrpg-token")
-    _ = parser.add_argument("--series")
-    arguments = parser.parse_args()
-    if arguments.e_hkrpg_token.startswith("@"):
-        with open(arguments.e_hkrpg_token.removeprefix("@")) as secret:
-            e_hkrpg_token = secret.read().strip()
-    else:
-        e_hkrpg_token: str = arguments.e_hkrpg_token
-    game = gsz.sr.GameData(arguments.base)
-    series: gsz.sr.view.AchievementSeries | None = None
-    if arguments.series is not None:
-        series = next((series for series in game.achievement_series.all() if series.title == arguments.series), None)
-        if series is None:
-            series_names = tuple(series.title for series in game.achievement_series.all())
-            sys.exit(f"不存在成就系列：{series}，可能的成就系列为：{'、'.join(series_names)}")
-    return Arguments(game=game, e_hkrpg_token=e_hkrpg_token, series=series)
-
-
-def cultivate_achievement(e_hkrpg_token: str) -> tuple[Achievement, ...]:
+def cultivate_achievement(e_hkrpg_token: str) -> tuple[ApiAchievement, ...]:
     URL = "https://act-api-takumi.mihoyo.com/event/rpgcultivate/achievement/list"
     res = httpx.get(URL, params={"show_hide": True, "page_size": 10000}, cookies={"e_hkrpg_token": e_hkrpg_token})
-    res = Data[CultivateAchievement].model_validate_json(res.content)
+    res = ApiResponse[ApiCultivateAchievement].model_validate_json(res.content)
     return res.data.achievement_list
 
 
@@ -156,45 +131,61 @@ def assemble_wikitext(
     return "{{" + "|".join(wiki) + "}}"
 
 
-def main():
-    arguments = parse_arguments()
-    sub_achievement_map = {
-        achv.id: tuple(sub.id for sub in itertools.chain((achv,), achv.sub_achievements))
-        for achv in cultivate_achievement(arguments.e_hkrpg_token)
-    }
-    achievements = list(arguments.game.achievement_data.all())
-    # 用于 BWIKI 主键（成就名）冲突提示
-    achievements_titles: dict[str, AchievementData] = {
-        achievement.title: achievement for achievement in reversed(achievements)
-    }
-    if arguments.series is not None:
-        achievements = [achievement for achievement in achievements if achievement.series_id == arguments.series.id]
-    achievements.sort(key=lambda achievement: -achievement.priority)
-    # 用于判断成就是否必要特定角色和敌人
-    avatars = tuple(itertools.chain(arguments.game.avatar_config.all(), arguments.game.avatar_config_ld.all()))
-    monster_name_dedup = set[str]()
-    monster_prototypes = [monster.prototype() for monster in arguments.game.monster_config.all()]
-    monsters = tuple(
-        monster_name_dedup.add(prototype.name) or prototype
-        for prototype in monster_prototypes
-        if prototype.name != "" and prototype.name not in monster_name_dedup
-    )
+@dataclasses.dataclass
+class Achievement:
+    """成就，只输出米游社养成计算器中存在的成就"""
 
-    for achievement in achievements:
-        if achievement.id not in sub_achievement_map:
-            continue
-        if (old := achievements_titles[achievement.title]).id != achievement.id:
-            old = achievements_titles[achievement.title]
-            new = achievement
-            print(
-                "",
-                f"\x1b[1;33m主键冲突警告\x1b[m {new.title}",
-                f"旧 {old.id}：{old.desc}",
-                f"新 {new.id}：{new.desc}",
-                sep="\n",
-            )
-        print(assemble_wikitext(arguments.game, achievement, sub_achievement_map, avatars, monsters))
+    e_hkrpg_token: str
+    """米游社养成计算器的 cookie，以 @ 开头时从对应文件读取"""
+    series: str | None = None
+    """成就系列名，精确匹配"""
 
+    def read_token(self) -> str:
+        if self.e_hkrpg_token.startswith("@"):
+            return pathlib.Path(self.e_hkrpg_token.removeprefix("@")).read_text().strip()
+        return self.e_hkrpg_token
 
-if __name__ == "__main__":
-    main()
+    def find_series(self, game: gsz.sr.GameData) -> gsz.sr.view.AchievementSeries | None:
+        if self.series is None:
+            return None
+        series = next((series for series in game.achievement_series.all() if series.title == self.series), None)
+        if series is None:
+            series_names = (series.title for series in game.achievement_series.all())
+            raise SystemExit(f"不存在成就系列：{self.series}，可能的成就系列为：{'、'.join(series_names)}")
+        return series
+
+    def run(self, ctx: Context):
+        game = ctx.sr()
+        series = self.find_series(game)
+        sub_achievement_map = {
+            achv.id: tuple(sub.id for sub in itertools.chain((achv,), achv.sub_achievements))
+            for achv in cultivate_achievement(self.read_token())
+        }
+        achievements = list(game.achievement_data.all())
+        # 用于 BWIKI 主键（成就名）冲突提示
+        achievements_titles = {achievement.title: achievement for achievement in reversed(achievements)}
+        if series is not None:
+            achievements = [achievement for achievement in achievements if achievement.series_id == series.id]
+        achievements.sort(key=lambda achievement: -achievement.priority)
+        # 用于判断成就是否必要特定角色和敌人
+        avatars = tuple(itertools.chain(game.avatar_config.all(), game.avatar_config_ld.all()))
+        monster_name_dedup = set[str]()
+        monster_prototypes = [monster.prototype() for monster in game.monster_config.all()]
+        monsters = tuple(
+            monster_name_dedup.add(prototype.name) or prototype
+            for prototype in monster_prototypes
+            if prototype.name != "" and prototype.name not in monster_name_dedup
+        )
+
+        for achievement in achievements:
+            if achievement.id not in sub_achievement_map:
+                continue
+            if (old := achievements_titles[achievement.title]).id != achievement.id:
+                print(
+                    "",
+                    f"\x1b[1;33m主键冲突警告\x1b[m {achievement.title}",
+                    f"旧 {old.id}：{old.desc}",
+                    f"新 {achievement.id}：{achievement.desc}",
+                    sep="\n",
+                )
+            print(assemble_wikitext(game, achievement, sub_achievement_map, avatars, monsters))
