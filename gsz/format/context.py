@@ -8,7 +8,7 @@ import typing_extensions
 if typing.TYPE_CHECKING:
     import collections.abc
 
-ParamValue: typing.TypeAlias = "float | str | tuple[float | str, ...]"
+ParamValue: typing.TypeAlias = float | str | tuple[float | str, ...]
 """`Formatter.format` 的参数，元组会格式化为 `/` 分隔的多个值，如不同等级的数值"""
 
 

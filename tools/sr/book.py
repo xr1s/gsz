@@ -52,4 +52,8 @@ class Book:
                         continue
                 case None:
                     pass
+            if self.pretty:
+                for book in series.books():
+                    print(ctx.formatter.format(book.content), end="\n\n")
+                continue
             print(series.wiki(sort_in_world=sort_in_world), end="\n\n")

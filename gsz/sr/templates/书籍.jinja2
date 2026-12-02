@@ -18,6 +18,6 @@
 |卷数=${ ("%d" if loop.length < 10 else "%02d") | format(loop.index) }
 |实装版本=
 |获取方式=
-|内容=${book.content | gszformat_pretty(image_path=book.image_path) }
+|内容=${book.content | gszformat_pretty(images=book.image_path) }
 }}
 <%- endfor -%>
