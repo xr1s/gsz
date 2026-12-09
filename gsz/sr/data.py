@@ -314,6 +314,8 @@ class GameData:
     item_config_relic = Table(view.ItemConfig)
     """遗器"""
     item_config_train_dynamic = Table(view.ItemConfig)
+    item_config_player_room_dynamic = Table(view.ItemConfig)
+    """玩家房间动态物件（4.x 新增，部分奖励物品只在这张表里）"""
     item_player_card = Table(view.ItemConfig)
     """用户头像（时装、大月卡、活动、成就等头像）"""
     item_cure_info_data = Table(view.ItemCureInfoData)
@@ -336,6 +338,7 @@ class GameData:
         item_config_equipment,
         item_config_relic,
         item_config_train_dynamic,
+        item_config_player_room_dynamic,
         item_player_card,
     )
     """所有种类的 ItemConfig"""

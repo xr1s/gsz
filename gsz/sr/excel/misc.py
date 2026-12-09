@@ -111,8 +111,10 @@ class RewardData(ModelID):
     hcoin: int | None = None
     item_id: list[int | None] | None = None
     count: list[int | None] | None = None
-    level: list[typing.Literal[1] | None] | None = None
-    rank: list[typing.Literal[1] | None] | None = None
+    # Level/Rank 不是「只有 1」的标记位：4.x 的 RewardID 2001919 就有 Rank_1 = 5
+    # （奖励 4 星光锥「在世界尽头相会吧！」），写成 Literal[1] 会让整张表校验失败
+    level: list[int | None] | None = None
+    rank: list[int | None] | None = None
 
     @property
     @typing_extensions.override
