@@ -6,7 +6,7 @@ import typing
 import pydantic
 
 from ...excel import item
-from .base import BaseModel, Empty, Model, get_discriminator
+from .base import BaseModel, Empty, Model, alias_generator, get_discriminator
 
 
 class MissionActivePlaneType(enum.Enum):
@@ -71,6 +71,7 @@ class WayPointType(enum.Enum):
     Monster = "Monster"
     NPC = "NPC"
     Prop = "Prop"
+    LittleGame = "LittleGame"
 
 
 class MissionCustomValue(BaseModel):
@@ -78,10 +79,30 @@ class MissionCustomValue(BaseModel):
     is_local: typing.Annotated[bool, pydantic.Field(alias="isLocal")] = False
     is_range: typing.Annotated[bool, pydantic.Field(alias="isRange")] = False
     valid_value_param_list: list[int] | None = None
+    # 4.x 新增：形如 {"Name": "OldValue_1", "Type": "ClientOnly", "DisplayValue": 1}
+    name: str | None = None
+    typ: typing.Annotated[str | None, pydantic.Field(alias="Type")] = None
+    display_value: int | None = None
+
+
+class FloorSavedValue(BaseModel):
+    name: str | None = None
+    compare_value: int | None = None
 
 
 class MultiPhaseWaypoint(BaseModel):
-    mission_custom_value: MissionCustomValue
+    # 4.x 改成 CustomValueType + MissionCustomValue / FloorSavedValue 二选一，
+    # 这里放宽成可选并忽略未知字段，避免整条子任务因为路点细节解析失败
+    model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+        alias_generator=alias_generator,
+        extra="ignore",
+        frozen=True,
+        populate_by_name=True,
+    )
+
+    mission_custom_value: MissionCustomValue | None = None
+    custom_value_type: str | None = None
+    floor_saved_value: FloorSavedValue | None = None
     mcv_value: typing.Annotated[int | None, pydantic.Field(alias="MCVValue")] = None
     way_point_type: WayPointType
     way_point_floor_id: int
@@ -122,7 +143,7 @@ class SubMission(BaseModel):
     is_back_track: bool = False
     check_type: typing.Literal["SubmissionNotFinish"] | None = None
     check_param_int_1: int | None = None
-    custom_value_list: list[int] | None = None
+    custom_value_list: list[int | str] | None = None
     process_group: int | None = None
     check_floor: bool = False
     sub_reward_id: int | None = None
@@ -154,6 +175,11 @@ class SubMission(BaseModel):
     multi_phase_waypoint: list[MultiPhaseWaypoint] | None = None
     optional_track_mode: typing.Literal["Always"] | None = None
     override_hint_max_distance: int | None = None
+    # 4.x 新增（只出现在 MissionInfo_*.partial.json 的 SubMissionList 里）
+    take_param_str_list: list[str] | None = None
+    take_priority: int | None = None
+    fix_transfer_rotation: bool = False
+    way_point_little_game_entity_id: int | None = None
 
 
 class DistanceCondition(BaseModel):
@@ -239,23 +265,49 @@ class AssistWayPoint(BaseModel):
     can_backtrace: bool = False
     finish_condition_main: FinishConditionMain | Empty | None = None
     logci_way_point_entity_id: int | None = None
+    way_point_little_game_entity_id: int | None = None  # 4.x 新增
 
 
 class AssistWayPointPack(BaseModel):
+    # 4.x 新增 AssistWayPointFastCompleteList / AssistWayPointLittleGameConditionList，
+    # 这里忽略未知键
+    model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+        alias_generator=alias_generator,
+        extra="ignore",
+        frozen=True,
+        populate_by_name=True,
+    )
+
     assist_way_point_floor_id: int | None = None
     assist_way_point_region_id: int | None = None
     assist_way_point_list: list[AssistWayPoint]
 
 
+class SubMissionRelation(BaseModel):
+    monitor_sub_mission_id: int
+    monitored_sub_mission_id_list: list[int]
+
+
 class MissionInfo(BaseModel):
+    # 4.x 的 MissionInfo 会继续加字段，这里忽略未知键，避免整份配置解析失败
+    model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(
+        alias_generator=alias_generator,
+        extra="ignore",
+        frozen=True,
+        populate_by_name=True,
+    )
+
     main_mission_id: int
     prologue_sub_mssion_id: int | None = None
     start_sub_mission_list: list[int]
     finish_sub_mission_list: list[int]
-    sub_mission_list: list[SubMission]
+    # 新版本的 MissionInfo 已经不带 SubMissionList（子任务清单被挪进编辑器版
+    # MissionInfo_*.partial.json），这里保持可选，缺失时由调用方回退
+    sub_mission_list: list[SubMission] | None = None
+    sub_mission_relation_list: list[SubMissionRelation] | None = None
     mission_custom_value_list: list[MissionCustomValue] | None = None
     use_assist_way_point: bool = False
-    custom_value_save_index_list: list[int] | None = None
+    custom_value_save_index_list: list[int | str] | None = None
     is_show: bool = True
     is_legacy_assist_way_point: bool = False
     assist_way_point_pack_list: list[AssistWayPointPack] | None = None

@@ -20,7 +20,8 @@ class MissionInfo:
         )
 
     def sub_missions(self) -> list[SubMission]:
-        return [SubMission(self._game, sub) for sub in self._mission.sub_mission_list]
+        # 4.x 新数据的 MissionInfo 不带 SubMissionList，这里返回空表而不是崩溃
+        return [SubMission(self._game, sub) for sub in self._mission.sub_mission_list or []]
 
 
 class SubMission:
