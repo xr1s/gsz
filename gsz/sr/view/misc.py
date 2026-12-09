@@ -84,7 +84,6 @@ class RewardData(View[excel.RewardData]):
                 items.append(None)
                 continue
             item = self._game.item_config_all.get(item_id)
-            assert item is not None
             items.append(item)
         return items
 
